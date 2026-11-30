@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lane 1: Order & Credit Architecture (Arens Ch. 14)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #060b14;
+      --bg-canvas: #0b1220;
+      --bg-panel: #111a2e;
+      --bg-card: #0d1526;
+      --border-subtle: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-outer);
+      color: #e2e8f0;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle Blueprint Grid Pattern */
+    .canvas-grid {
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Node Card Styling */
+    .arch-node {
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      user-select: none;
+      position: absolute;
+      z-index: 10;
+    }
+
+    .arch-node:hover {
+      transform: translateY(-2px);
+    }
+
+    .arch-node.selected {
+      transform: translateY(-2px) scale(1.02);
+      z-index: 20;
+    }
+
+    .arch-node.sim-active {
+      animation: pulseSim 1.1s infinite alternate;
+      z-index: 25;
+    }
+
+    @keyframes pulseSim {
+      0% {
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4), 0 0 20px rgba(56, 189, 248, 0.55);
+      }
+      100% {
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.85), 0 0 32px rgba(56, 189, 248, 0.9);
+      }
+    }
+
+    /* Color Themes for Nodes */
+    .node-cyan {
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.14) 0%, rgba(11, 18, 32, 0.95) 100%);
+      border: 1.5px solid #0ea5e9;
+      box-shadow: 0 4px 20px rgba(14, 165, 233, 0.14);
+    }
+    .node-cyan:hover, .node-cyan.selected {
+      border-color: #38bdf8;
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.42);
+    }
+
+    .node-amber {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.15) 0%, rgba(11, 18, 32, 0.95) 100%);
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 4px 20px rgba(245, 158, 11, 0.14);
+    }
+    .node-amber:hover, .node-amber.selected {
+      border-color: #fbbf24;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.45);
+    }
+
+    .node-emerald {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.15) 0%, rgba(11, 18, 32, 0.95) 100%);
+      border: 1.5px solid #10b981;
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.14);
+    }
+    .node-emerald:hover, .node-emerald.selected {
+      border-color: #34d399;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+    }
+
+    .node-purple {
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.15) 0%, rgba(11, 18, 32, 0.95) 100%);
+      border: 1.5px solid #a855f7;
+      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.14);
+    }
+    .node-purple:hover, .node-purple.selected {
+      border-color: #c084fc;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+    }
+
+    .node-red {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.15) 0%, rgba(11, 18, 32, 0.95) 100%);
+      border: 1.5px solid #ef4444;
+      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.14);
+    }
+    .node-red:hover, .node-red.selected {
+      border-color: #f87171;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+    }
+
+    /* Animated SVG Dashed Flows */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    @keyframes dashFlowReverse {
+      to {
+        stroke-dashoffset: 24;
+      }
+    }
+
+    .svg-flow-dashed {
+      stroke-dasharray: 6, 6;
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    .svg-flow-audit {
+      stroke-dasharray: 5, 5;
+      animation: dashFlow 1.6s linear infinite;
+    }
+
+    .edge-group {
+      transition: opacity 0.25s ease;
+    }
+
+    .edge-dimmed {
+      opacity: 0.14 !important;
+    }
+
+    .node-dimmed {
+      opacity: 0.35 !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080e1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION / FILTER BAR -->
+  <header class="w-full bg-[#080e1a] border-b border-slate-800/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 z-30">
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <span class="text-xs font-medium text-slate-400 tracking-wide">Lapisan Tampilan:</span>
+      <div class="flex flex-wrap items-center gap-1.5" id="layer-filters">
+        <button data-layer="all" class="layer-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-500/15 text-sky-400 border border-sky-500/60 shadow-sm">
+          Semua Aliran
+        </button>
+        <button data-layer="transaction" class="layer-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          Alur Transaksi
+        </button>
+        <button data-layer="control" class="layer-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          Pengendalian (IC)
+        </button>
+        <button data-layer="audit" class="layer-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700">
+          Jalur Audit (TOC/STOT)
+        </button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-800 px-3 py-1.5 rounded-lg">
+      <span id="status-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+      <span id="status-text" class="text-xs font-mono-tech text-sky-400">Status: Siap (Pilih node atau jalankan simulasi)</span>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT: ARCHITECTURAL CANVAS -->
+    <section class="flex-1 canvas-grid p-3 sm:p-5 overflow-auto flex items-center justify-center relative min-h-[580px]">
+      <!-- Outer Dashed Swimlane Container -->
+      <div class="w-full max-w-[980px] border border-dashed border-slate-700/90 rounded-2xl bg-[#09101d]/75 p-4 sm:p-5 shadow-2xl relative">
+        <!-- Swimlane Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h1 class="font-mono-tech text-[11px] sm:text-xs tracking-[0.12em] uppercase text-slate-400 font-semibold">
+            CAKUPAN LANE 1: INISIASI PESANAN &amp; MANAJEMEN RISIKO KREDIT (ARENS CH. 14)
+          </h1>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> Alur Pesanan</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> Lolos Kredit</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-rose-400 inline-block"></span> Hold / Audit</span>
+          </div>
+        </div>
+
+        <!-- Scrollable Diagram Viewport for smaller screens -->
+        <div class="w-full overflow-x-auto pb-2">
+          <div id="diagram-stage" class="relative w-[920px] h-[540px] mx-auto select-none">
+
+            <!-- SVG LAYER FOR CONNECTIONS & LABELS -->
+            <svg id="architecture-svg" viewBox="0 0 920 540" class="absolute inset-0 w-full h-full pointer-events-none z-0">
+              <defs>
+                <!-- Cyan Arrowhead -->
+                <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
+                </marker>
+                <!-- Emerald Arrowhead -->
+                <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#10b981" />
+                </marker>
+                <!-- Purple Arrowhead -->
+                <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#a855f7" />
+                </marker>
+                <!-- Purple Reverse Arrowhead -->
+                <marker id="arrow-purple-start" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 10 1.5 L 1 5 L 10 8.5 z" fill="#a855f7" />
+                </marker>
+                <!-- Red Arrowhead -->
+                <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#f87171" />
+                </marker>
+                <!-- Salmon/Coral Arrowhead for Vouching -->
+                <marker id="arrow-salmon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185" />
+                </marker>
+              </defs>
+
+              <!-- 1. Customer -> Order Clerk (Solid Cyan) -->
+              <g class="edge-group" data-edge-type="transaction" id="edge-1">
+                <line x1="152" y1="145" x2="232" y2="145" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)" />
+                <text x="192" y="135" fill="#bae6fd" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">1. Customer Order</text>
+              </g>
+
+              <!-- 2. Order Clerk -> Sales Order (# Seq) (Dashed Cyan) -->
+              <g class="edge-group" data-edge-type="transaction" id="edge-2">
+                <line x1="388" y1="145" x2="454" y2="145" stroke="#38bdf8" stroke-width="2" class="svg-flow-dashed" marker-end="url(#arrow-cyan)" />
+                <text x="421" y="135" fill="#bae6fd" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">2. Generate SO</text>
+              </g>
+
+              <!-- 3. Sales Order -> Credit Engine ERP (Dashed Cyan) -->
+              <g class="edge-group" data-edge-type="transaction" id="edge-3">
+                <line x1="612" y1="145" x2="678" y2="145" stroke="#38bdf8" stroke-width="2" class="svg-flow-dashed" marker-end="url(#arrow-cyan)" />
+                <text x="645" y="135" fill="#bae6fd" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">3. Submit SO</text>
+              </g>
+
+              <!-- 4. Branch A: Credit Engine ERP -> Approved Sales Order ([Lolos Limit] -> Approved SO) -->
+              <g class="edge-group" data-edge-type="transaction control" id="edge-lolos">
+                <path d="M 760 98 L 760 56 L 534 56 L 534 94" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6,5" class="svg-flow-dashed" />
+                <line x1="534" y1="194" x2="534" y2="296" stroke="#10b981" stroke-width="2" stroke-dasharray="6,5" class="svg-flow-dashed" marker-end="url(#arrow-emerald)" />
+                <rect x="572" y="42" width="166" height="20" rx="4" fill="#09101d" stroke="#10b981" stroke-opacity="0.4" />
+                <text x="655" y="55" fill="#34d399" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle">[Lolos Limit] -&gt; Approved SO</text>
+              </g>
+
+              <!-- 5. Branch B: Credit Engine ERP <-> Credit Limit Master (Query Limit & AR) -->
+              <g class="edge-group" data-edge-type="control" id="edge-query">
+                <line x1="760" y1="198" x2="760" y2="296" stroke="#a855f7" stroke-width="2" stroke-dasharray="5,5" class="svg-flow-dashed" marker-start="url(#arrow-purple-start)" marker-end="url(#arrow-purple)" />
+                <rect x="768" y="236" width="118" height="20" rx="4" fill="#09101d" />
+                <text x="827" y="249" fill="#c084fc" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">Query Limit &amp; AR</text>
+              </g>
+
+              <!-- 6. Branch C: Credit Engine ERP -> Credit Limit Master / Credit Manager ([Over Limit] Hold) -->
+              <g class="edge-group" data-edge-type="control transaction" id="edge-overlimit">
+                <path d="M 842 145 L 892 145 L 892 345 L 846 345" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#arrow-red)" />
+                <rect x="830" y="210" width="86" height="32" rx="4" fill="#09101d" stroke="#ef4444" stroke-opacity="0.4" />
+                <text x="873" y="224" fill="#fca5a5" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle">[Over Limit]</text>
+                <text x="873" y="236" fill="#f87171" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle">Hold</text>
+
+                <!-- Credit Limit Master -> Credit Manager -->
+                <line x1="760" y1="392" x2="760" y2="438" stroke="#f87171" stroke-width="2" marker-end="url(#arrow-red)" />
+              </g>
+
+              <!-- 7. Outgoing to Lane 2 (Approved Sales Order -> Gudang / Pengiriman) -->
+              <g class="edge-group" data-edge-type="transaction" id="edge-lane2">
+                <line x1="534" y1="396" x2="534" y2="498" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6,6" class="svg-flow-dashed" />
+                <text x="534" y="516" fill="#fbbf24" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle">Lanjut ke Lane 2: Gudang &amp; Pengiriman</text>
+              </g>
+
+              <!-- 8. AUDIT TRAIL: Tracing (Completeness) Customer -> Sales Order -->
+              <g class="edge-group" data-edge-type="audit" id="edge-tracing">
+                <path d="M 86 192 Q 250 268 456 186" fill="none" stroke="#38bdf8" stroke-width="1.8" class="svg-flow-audit" marker-end="url(#arrow-cyan)" />
+                <rect x="174" y="220" width="150" height="20" rx="4" fill="#09101d" stroke="#0ea5e9" stroke-opacity="0.35" />
+                <text x="249" y="233" fill="#38bdf8" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle">Tracing (Completeness)</text>
+              </g>
+
+              <!-- 9. AUDIT TRAIL: Vouching (Occurrence) Approved Sales Order -> Order Clerk -->
+              <g class="edge-group" data-edge-type="audit" id="edge-vouching">
+                <path d="M 454 348 Q 332 332 312 198" fill="none" stroke="#fb7185" stroke-width="1.8" class="svg-flow-audit" marker-end="url(#arrow-salmon)" />
+                <rect x="275" y="282" width="144" height="20" rx="4" fill="#09101d" stroke="#fb7185" stroke-opacity="0.35" />
+                <text x="347" y="295" fill="#fda4af" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle">Vouching (Occurrence)</text>
+              </g>
+            </svg>
+
+            <!-- NODE 1: CUSTOMER -->
+            <div id="node-customer" data-node="customer" style="left: 16px; top: 100px; width: 136px; height: 90px;"
+              class="arch-node node-cyan rounded-xl p-3 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-sky-300 tracking-tight">Customer</div>
+              <div class="text-[11px] text-slate-300 mt-1">Customer Order (PO)</div>
+            </div>
+
+            <!-- NODE 2: ORDER CLERK -->
+            <div id="node-order-clerk" data-node="order-clerk" style="left: 236px; top: 96px; width: 152px; height: 98px;"
+              class="arch-node node-cyan rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-sky-300 tracking-tight">Order Clerk</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Entri Pesanan Standar</div>
+              <span class="mt-2 px-2 py-0.5 rounded bg-sky-950/90 border border-sky-500/30 text-[9.5px] text-sky-300 font-medium">
+                Pemisahan Tugas Penjualan
+              </span>
+            </div>
+
+            <!-- NODE 3: SALES ORDER (# SEQ) -->
+            <div id="node-sales-order" data-node="sales-order" style="left: 458px; top: 96px; width: 154px; height: 98px;"
+              class="arch-node node-cyan rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-sky-300 tracking-tight">Sales Order (# Seq)</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Nomor Urut Pracetak</div>
+              <span class="mt-2 px-2 py-0.5 rounded bg-sky-950/90 border border-sky-500/30 text-[9.5px] text-sky-300 font-medium">
+                Uji Kelengkapan (Seq)
+              </span>
+            </div>
+
+            <!-- NODE 4: CREDIT ENGINE ERP -->
+            <div id="node-credit-engine" data-node="credit-engine" style="left: 682px; top: 96px; width: 160px; height: 98px;"
+              class="arch-node node-amber rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-amber-300 tracking-tight">Credit Engine ERP</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Pengecekan Plafon Otomatis</div>
+              <span class="mt-2 px-2 py-0.5 rounded bg-amber-950/90 border border-amber-500/30 text-[9.5px] font-mono-tech text-amber-300">
+                AR Bal + Order &lt;= Limit
+              </span>
+            </div>
+
+            <!-- NODE 5: APPROVED SALES ORDER -->
+            <div id="node-approved-so" data-node="approved-so" style="left: 456px; top: 300px; width: 158px; height: 96px;"
+              class="arch-node node-emerald rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-emerald-300 tracking-tight">Approved Sales Order</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Status: Approved by Credit</div>
+              <span class="mt-2 px-2 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/30 text-[9.5px] text-emerald-300 font-medium">
+                Dasar Pelepasan Barang
+              </span>
+            </div>
+
+            <!-- NODE 6: CREDIT LIMIT MASTER -->
+            <div id="node-credit-master" data-node="credit-master" style="left: 682px; top: 300px; width: 160px; height: 90px;"
+              class="arch-node node-purple rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-purple-300 tracking-tight">Credit Limit Master</div>
+              <div class="text-[11px] text-slate-300 mt-1">File Otorisasi Terproteksi</div>
+            </div>
+
+            <!-- NODE 7: CREDIT MANAGER -->
+            <div id="node-credit-manager" data-node="credit-manager" style="left: 682px; top: 442px; width: 160px; height: 84px;"
+              class="arch-node node-red rounded-xl p-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-sm font-bold text-rose-300 tracking-tight">Credit Manager</div>
+              <div class="text-[11px] text-slate-300 mt-1">Otorisasi Khusus / Tolak</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: INSPECTOR, AUDIT MATRIX & SIMULATOR SIDEBAR -->
+    <aside class="w-full lg:w-[410px] xl:w-[440px] bg-[#0c1322] border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0">
+      <!-- Sidebar Tabs -->
+      <div class="grid grid-cols-3 border-b border-slate-800 bg-[#090f1c]">
+        <button data-tab="inspector" class="sidebar-tab active py-3 px-2 text-xs font-semibold text-sky-400 border-b-2 border-sky-400 transition-colors">
+          Inspeksi Node
+        </button>
+        <button data-tab="matrix" class="sidebar-tab py-3 px-2 text-xs font-medium text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition-colors">
+          Matriks Audit
+        </button>
+        <button data-tab="simulator" class="sidebar-tab py-3 px-2 text-xs font-medium text-slate-400 border-b-2 border-transparent hover:text-slate-200 transition-colors">
+          Simulator Lane 1
+        </button>
+      </div>
+
+      <!-- TAB 1: INSPEKSI NODE -->
+      <div id="panel-inspector" class="tab-panel p-5 overflow-y-auto flex-1 space-y-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="insp-badge" class="hidden inline-block px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase tracking-wider mb-1.5"></span>
+            <h2 id="insp-title" class="text-lg font-bold text-white">Pilih Node Pada Diagram</h2>
+          </div>
+          <button id="btn-reset-node" class="hidden text-[11px] text-slate-400 hover:text-white bg-slate-800/80 px-2.5 py-1 rounded-md border border-slate-700">
+            Reset
+          </button>
+        </div>
+
+        <!-- Section 1 -->
+        <div>
+          <h3 class="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            FUNGSI BISNIS &amp; DESKRIPSI TEKNIS
+          </h3>
+          <p id="insp-desc" class="text-xs leading-relaxed text-slate-300">
+            Klik node pada diagram sebelah kiri untuk menelaah fungsi alur dokumen, pengendalian internal, serta pengujian audit (TOC &amp; STOT).
+          </p>
+        </div>
+
+        <!-- Section 2 -->
+        <div>
+          <h3 class="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            DOKUMEN &amp; BERKAS SUMBER TERKAIT
+          </h3>
+          <div id="insp-docs" class="bg-[#090f1c] border border-slate-800/90 rounded-xl p-3.5 text-xs text-slate-400">
+            -
+          </div>
+        </div>
+
+        <!-- Section 3 -->
+        <div>
+          <h3 class="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            PENGENDALIAN INTERNAL KUNCI (KEY CONTROLS)
+          </h3>
+          <div id="insp-controls" class="bg-[#090f1c] border border-slate-800/90 rounded-xl p-3.5 text-xs text-slate-400">
+            -
+          </div>
+        </div>
+
+        <!-- Section 4 -->
+        <div>
+          <h3 class="font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            PENGUJIAN AUDIT SESUAI BAB 14 ARENS
+          </h3>
+          <div id="insp-audit" class="bg-[#090f1c] border border-slate-800/90 rounded-xl p-3.5 text-xs text-slate-400">
+            -
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: MATRIKS AUDIT -->
+      <div id="panel-matrix" class="tab-panel hidden p-5 overflow-y-auto flex-1 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Matriks Audit Arens Ch. 14</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">Pengujian Pengendalian (TOC) &amp; Substantif (STOT) Lane 1</p>
+          </div>
+          <span id="audit-progress" class="font-mono-tech text-xs px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
+            0/4 Teruji
+          </span>
+        </div>
+
+        <div class="space-y-3" id="matrix-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 3: SIMULATOR LANE 1 -->
+      <div id="panel-simulator" class="tab-panel hidden p-5 overflow-y-auto flex-1 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Simulator Otorisasi Kredit ERP</h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Simulasikan aliran pesanan pelanggan dan evaluasi plafon kredit secara langsung pada diagram.</p>
+        </div>
+
+        <!-- Customer Preset & Input Form -->
+        <div class="bg-[#090f1c] border border-slate-800 rounded-xl p-3.5 space-y-3">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Profil Pelanggan (Credit Limit Master)</label>
+            <select id="sim-customer-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+              <option value="pt-nusantara">PT Nusantara Jaya (Limit: Rp 100 Jt | AR Berjalan: Rp 60 Jt)</option>
+              <option value="cv-mandiri">CV Mandiri Sentosa (Limit: Rp 50 Jt | AR Berjalan: Rp 42 Jt)</option>
+              <option value="pt-global">PT Global Logistik (Limit: Rp 250 Jt | AR Berjalan: Rp 90 Jt)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2.5">
+              <span class="text-[10px] text-slate-400 block">Batas Kredit (Limit)</span>
+              <span id="sim-limit-display" class="font-mono-tech font-semibold text-purple-300 mt-0.5 block">Rp 100.000.000</span>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-lg p-2.5">
+              <span class="text-[10px] text-slate-400 block">Saldo Piutang (AR Bal)</span>
+              <span id="sim-ar-display" class="font-mono-tech font-semibold text-amber-300 mt-0.5 block">Rp 60.000.000</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-400">Nilai Pesanan Baru (Customer Order)</span>
+              <span id="sim-order-display" class="font-mono-tech font-semibold text-sky-400">Rp 25.000.000</span>
+            </div>
+            <input id="sim-order-slider" type="range" min="5000000" max="120000000" step="5000000" value="25000000"
+              class="w-full accent-sky-500 cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono-tech mt-0.5">
+              <span>Rp 5 Jt</span>
+              <span>Rp 60 Jt</span>
+              <span>Rp 120 Jt</span>
+            </div>
+          </div>
+
+          <!-- Real-time Formula Preview -->
+          <div id="sim-formula-box" class="rounded-lg p-2.5 border text-xs font-mono-tech bg-emerald-950/30 border-emerald-500/40 text-emerald-300">
+            AR (60 Jt) + Order (25 Jt) = 85 Jt &lt;= Limit (100 Jt) &rarr; LOLOS LIMIT
+          </div>
+
+          <button id="btn-run-sim" class="w-full py-2.5 px-4 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-all shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2">
+            <span>&#9654;</span> Jalankan Simulasi Aliran Lane 1
+          </button>
+        </div>
+
+        <!-- Credit Manager Exception Action Box (Shown when Over Limit triggered) -->
+        <div id="sim-manager-box" class="hidden bg-rose-950/30 border border-rose-500/50 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2 text-rose-300 font-semibold text-xs">
+            <span>&#9888;</span> Eskalasi ke Credit Manager ([Over Limit] Hold)
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Total eksposur piutang melebihi plafon pada <strong>Credit Limit Master</strong>. Sistem otomatis menahan pesanan. Pilih keputusan <em>Credit Manager</em>:
+          </p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-mgr-approve" class="py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors">
+              Otorisasi Khusus
+            </button>
+            <button id="btn-mgr-reject" class="py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs transition-colors">
+              Tolak Pesanan
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Execution Log -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-mono-tech text-[11px] uppercase tracking-wider text-slate-400">Log Eksekusi &amp; Jejak Audit</span>
+            <button id="btn-clear-log" class="text-[10px] text-slate-500 hover:text-slate-300">Bersihkan</button>
+          </div>
+          <div id="sim-log" class="bg-[#070c16] border border-slate-800 rounded-xl p-3 h-40 overflow-y-auto font-mono-tech text-[11px] space-y-1.5 text-slate-400">
+            <div class="text-slate-500">&gt; Siap menjalankan simulasi transaksi...</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL: NODE DETAILS (ARENS CH. 14 - LANE 1)
+    // =========================================================================
+    const NODE_DATA = {
+      'customer': {
+        title: 'Customer',
+        badge: 'ENTITAS EKSTERNAL • INISIASI',
+        badgeColor: 'bg-sky-500/15 text-sky-300 border border-sky-500/40',
+        desc: 'Pelanggan eksternal yang menginisiasi siklus penjualan dengan mengirimkan permintaan pembelian barang atau jasa (Customer Order / Purchase Order) kepada perusahaan.',
+        docs: [
+          'Customer Order / Purchase Order (PO) dari pelanggan (berisi jenis barang, kuantitas, harga yang diminta, dan syarat pengiriman).'
+        ],
+        controls: [
+          'Verifikasi identitas pelanggan terdaftar di Master File Pelanggan sebelum pesanan diproses lebih lanjut.',
+          'Pesanan dari pelanggan baru wajib melalui prosedur persetujuan pembukaan akun dan penetapan limit kredit awal.'
+        ],
+        audit: {
+          toc: 'Amati prosedur penerimaan pesanan pelanggan dan periksa apakah setiap pesanan yang masuk dicatat ke dalam sistem secara sistematis.',
+          stot: 'Tracing (Completeness): Telusuri sampel Customer Order ke Sales Order dan jurnal penjualan untuk memastikan seluruh pesanan pelanggan telah dicatat dan tidak ada yang terlewat.'
+        }
+      },
+      'order-clerk': {
+        title: 'Order Clerk',
+        badge: 'FUNGSI PENJUALAN • PEMISAHAN TUGAS',
+        badgeColor: 'bg-sky-500/15 text-sky-300 border border-sky-500/40',
+        desc: 'Petugas administrasi penjualan yang menerima Customer Order, memeriksa ketersediaan stok awal, dan menginput rincian pesanan standar ke dalam sistem ERP untuk menerbitkan Sales Order.',
+        docs: [
+          'Customer Order (PO Pelanggan)',
+          'Draft / Input Sales Order pada modul Order Entry ERP'
+        ],
+        controls: [
+          'Pemisahan Tugas (Segregation of Duties): Order Clerk hanya berwenang menginput pesanan dan dilarang keras menyetujui kredit atau mengubah batas kredit pelanggan.',
+          'Validasi input otomatis (edit checks) pada sistem untuk kode pelanggan, kode barang, dan harga sesuai daftar harga resmi.'
+        ],
+        audit: {
+          toc: 'Lakukan wawancara dan observasi pembagian tugas (segregation of duties) untuk memastikan Order Clerk tidak memiliki akses otorisasi kredit maupun akses fisik persediaan.',
+          stot: 'Bandingkan harga dan kuantitas pada Sales Order dengan Customer Order asli serta daftar harga resmi (Price List Master) untuk menguji asersi Accuracy.'
+        }
+      },
+      'sales-order': {
+        title: 'Sales Order (# Seq)',
+        badge: 'DOKUMEN INTERNAL • PRENUMBERED',
+        badgeColor: 'bg-sky-500/15 text-sky-300 border border-sky-500/40',
+        desc: 'Dokumen standar internal perusahaan yang dihasilkan sistem ERP dengan nomor urut pracetak otomatis (# Seq) sebagai dasar formal pemrosesan kredit, penyiapan barang, dan penagihan.',
+        docs: [
+          'Sales Order bernomor urut pracetak (Prenumbered Sales Order # Seq)',
+          'Log Urutan Nomor Dokumen (Sequence Check Log)'
+        ],
+        controls: [
+          'Penomoran Urut Pracetak (Prenumbered Documents): Sistem otomatis memberikan nomor urut berurutan dan mendeteksi nomor yang melompat (gap) atau duplikat.',
+          'Dokumen Sales Order belum dapat digunakan untuk mengeluarkan barang dari gudang sebelum berstatus Approved by Credit.'
+        ],
+        audit: {
+          toc: 'Uji urutan numerik (sequence check) atas rentang nomor Sales Order dalam periode audit untuk memastikan kelengkapan dokumen dan menelusuri nomor yang hilang/dibatalkan.',
+          stot: 'Gunakan Sales Order sebagai titik tengah pengujian dua arah: Tracing dari Customer Order (Completeness) dan Vouching dari Approved Sales Order (Occurrence).'
+        }
+      },
+      'credit-engine': {
+        title: 'Credit Engine ERP',
+        badge: 'KONTROL APLIKASI OTOMATIS',
+        badgeColor: 'bg-amber-500/15 text-amber-300 border border-amber-500/40',
+        desc: 'Mesin validasi kredit otomatis dalam sistem ERP yang menghitung total eksposur kredit pelanggan (Saldo Piutang Berjalan + Nilai Pesanan Baru) dan membandingkannya dengan plafon pada Credit Limit Master.',
+        docs: [
+          'Sales Order (# Seq) yang diajukan',
+          'Query real-time ke Accounts Receivable Master & Credit Limit Master',
+          'Exception Report / Hold Log untuk pesanan yang melampaui limit'
+        ],
+        controls: [
+          'Automated Application Control: Sistem secara otomatis memblokir (Hold) setiap pesanan apabila (AR Balance + New Order > Credit Limit).',
+          'Konfigurasi aturan kredit dikunci melalui IT General Controls (ITGC) sehingga tidak dapat di-bypass oleh staf penjualan.'
+        ],
+        audit: {
+          toc: 'Lakukan Test Data Approach dengan memasukkan simulasi pesanan melebihi batas kredit untuk memverifikasi bahwa ERP secara otomatis menahan (Hold) transaksi tersebut.',
+          stot: 'Hitung ulang secara independen (reperformance) perbandingan saldo piutang ditambah pesanan baru terhadap limit kredit pada sampel transaksi penjualan.'
+        }
+      },
+      'approved-so': {
+        title: 'Approved Sales Order',
+        badge: 'OTORISASI SAH • PELEPASAN BARANG',
+        badgeColor: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40',
+        desc: 'Dokumen pesanan penjualan yang telah tervalidasi lolos batas kredit (atau memperoleh persetujuan khusus Credit Manager). Berfungsi sebagai otorisasi resmi menuju Lane 2 (Gudang & Pengiriman).',
+        docs: [
+          'Approved Sales Order (berstatus Approved by Credit)',
+          'Tembusan Picking Ticket / Slip Pengiriman untuk bagian Gudang'
+        ],
+        controls: [
+          'Bagian Gudang hanya diperbolehkan menyiapkan dan melepaskan barang berdasarkan Approved Sales Order yang sah.',
+          'Jejak audit digital (timestamp & user/system ID) terekam permanen pada setiap perubahan status menjadi Approved.'
+        ],
+        audit: {
+          toc: 'Periksa sampel dokumen pengiriman dan faktur penjualan untuk memastikan semuanya didukung oleh Approved Sales Order yang memiliki otorisasi kredit sah.',
+          stot: 'Vouching (Occurrence): Telusuri balik dari Approved Sales Order dan jurnal penjualan menuju Customer Order asli guna membuktikan transaksi benar-benar terjadi dan sah.'
+        }
+      },
+      'credit-master': {
+        title: 'Credit Limit Master',
+        badge: 'MASTER FILE TERPROTEKSI',
+        badgeColor: 'bg-purple-500/15 text-purple-300 border border-purple-500/40',
+        desc: 'Basis data induk terproteksi yang menyimpan plafon kredit maksimal setiap pelanggan, peringkat risiko kredit, serta riwayat keterlambatan pembayaran.',
+        docs: [
+          'Credit Limit Master File',
+          'Formulir Permohonan & Perubahan Batas Kredit Pelanggan',
+          'Audit Trail Log perubahan Master File'
+        ],
+        controls: [
+          'Kontrol Akses Ketat (Access Controls): Hanya Credit Manager yang memiliki hak akses ubah (write/modify) terhadap batas kredit pelanggan.',
+          'Review berkala atas plafon kredit berdasarkan kinerja pembayaran dan kondisi keuangan pelanggan.'
+        ],
+        audit: {
+          toc: 'Periksa daftar hak akses pengguna (user access matrix) pada sistem ERP dan telaah log perubahan Credit Limit Master untuk memastikan tidak ada perubahan tanpa otorisasi.',
+          stot: 'Bandingkan batas kredit yang tercantum di Credit Limit Master dengan dokumen persetujuan kredit yang ditandatangani oleh Credit Manager.'
+        }
+      },
+      'credit-manager': {
+        title: 'Credit Manager',
+        badge: 'OTORISASI KHUSUS • EXCEPTION HANDLING',
+        badgeColor: 'bg-rose-500/15 text-rose-300 border border-rose-500/40',
+        desc: 'Pejabat independen yang mengevaluasi pesanan berstatus Over Limit (Hold) untuk memutuskan pemberian otorisasi kredit khusus (override/kenaikan limit sementara) atau menolak pesanan.',
+        docs: [
+          'Laporan Pesanan Tertahan (Credit Hold Exception Report)',
+          'Analisis Umur Piutang (Aged Trial Balance) pelanggan terkait',
+          'Memorandum Persetujuan Khusus atau Pemberitahuan Penolakan'
+        ],
+        controls: [
+          'Independensi Fungsi Kredit: Credit Manager melapor ke Direktur Keuangan/Bendahara, terpisah dari target komisi Departemen Penjualan.',
+          'Setiap pelepasan status Hold wajib disertai dokumentasi alasan bisnis dan tanda tangan/otorisasi digital Credit Manager.'
+        ],
+        audit: {
+          toc: 'Ambil sampel transaksi yang berstatus Over Limit / Hold selama tahun berjalan dan periksa keberadaan bukti otorisasi khusus dari Credit Manager.',
+          stot: 'Evaluasi kecukupan penyisihan piutang tak tertagih (Allowance for Doubtful Accounts) atas pelanggan yang sering mengalami override batas kredit (asersi Valuation & Allocation).'
+        }
+      }
+    };
+
+    // =========================================================================
+    // DATA MODEL: AUDIT MATRIX (ARENS CH. 14)
+    // =========================================================================
+    const AUDIT_MATRIX_ITEMS = [
+      {
+        id: 'occ',
+        objective: 'Keterjadian (Occurrence)',
+        control: 'Persetujuan kredit otomatis atau oleh Credit Manager hanya diberikan atas Customer Order (PO) yang sah.',
+        toc: 'Periksa sampel Approved Sales Order untuk memastikan lampiran Customer Order dan otorisasi kredit yang sah.',
+        stot: 'Vouching: Telusuri balik dari Approved Sales Order ke Customer Order awal untuk membuktikan transaksi tidak fiktif.'
+      },
+      {
+        id: 'comp',
+        objective: 'Kelengkapan (Completeness)',
+        control: 'Dokumen Sales Order (# Seq) menggunakan nomor urut pracetak dan diawasi secara sistematis oleh ERP.',
+        toc: 'Uji urutan numerik (sequence check) Sales Order untuk mendeteksi nomor hilang atau duplikat.',
+        stot: 'Tracing: Telusuri sampel Customer Order masuk ke Sales Order guna memastikan seluruh pesanan diproses.'
+      },
+      {
+        id: 'auth',
+        objective: 'Otorisasi (Authorization)',
+        control: 'Credit Engine ERP mengecek (AR Bal + Order <= Limit) dan menahan transaksi Over Limit untuk ditinjau Credit Manager.',
+        toc: 'Simulasikan transaksi melebihi batas kredit (Test Data) untuk menguji pemblokiran otomatis sistem.',
+        stot: 'Periksa persetujuan tertulis Credit Manager pada seluruh sampel penjualan yang melampaui plafon kredit.'
+      },
+      {
+        id: 'acc',
+        objective: 'Keakuratan & Penilaian (Accuracy)',
+        control: 'Akses ke Credit Limit Master dan Price List Master dibatasi ketat; sistem menghitung akumulasi piutang otomatis.',
+        toc: 'Periksa matriks hak akses (ITGC) pada Credit Limit Master untuk mencegah perubahan plafon tidak sah.',
+        stot: 'Hitung ulang (reperformance) total pesanan dan akumulasi eksposur kredit dibandingkan dengan Master File.'
+      }
+    ];
+
+    // =========================================================================
+    // STATE & DOM REFERENCES
+    // =========================================================================
+    let selectedNodeId = null;
+    let activeLayer = 'all';
+    let checkedMatrix = new Set();
+    let isSimulating = false;
+    let simTimers = [];
+
+    const customerPresets = {
+      'pt-nusantara': { name: 'PT Nusantara Jaya', limit: 100000000, ar: 60000000 },
+      'cv-mandiri':   { name: 'CV Mandiri Sentosa', limit: 50000000, ar: 42000000 },
+      'pt-global':    { name: 'PT Global Logistik', limit: 250000000, ar: 90000000 }
+    };
+
+    const statusText = document.getElementById('status-text');
+    const statusDot = document.getElementById('status-dot');
+
+    // Format Rupiah Helper
+    function formatRp(num) {
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+    function formatJt(num) {
+      return (num / 1000000) + ' Jt';
+    }
+
+    // =========================================================================
+    // 1. LAYER FILTERING (TOP BAR)
+    // =========================================================================
+    document.querySelectorAll('.layer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeLayer = btn.dataset.layer;
+
+        // Update button styles
+        document.querySelectorAll('.layer-btn').forEach(b => {
+          b.classList.remove('bg-sky-500/15', 'text-sky-400', 'border-sky-500/60', 'font-semibold');
+          b.classList.add('bg-slate-900/80', 'text-slate-400', 'border-slate-800', 'font-medium');
+        });
+        btn.classList.remove('bg-slate-900/80', 'text-slate-400', 'border-slate-800', 'font-medium');
+        btn.classList.add('bg-sky-500/15', 'text-sky-400', 'border-sky-500/60', 'font-semibold');
+
+        // Filter SVG edges
+        document.querySelectorAll('.edge-group').forEach(edge => {
+          const types = edge.dataset.edgeType.split(' ');
+          if (activeLayer === 'all' || types.includes(activeLayer)) {
+            edge.classList.remove('edge-dimmed');
+          } else {
+            edge.classList.add('edge-dimmed');
+          }
+        });
+
+        const layerLabels = {
+          all: 'Semua Aliran',
+          transaction: 'Alur Transaksi',
+          control: 'Pengendalian Internal (IC)',
+          audit: 'Jalur Audit (TOC/STOT)'
+        };
+        updateStatus(`Lapisan aktif: ${layerLabels[activeLayer]}`, 'sky');
+      });
+    });
+
+    function updateStatus(msg, color = 'sky') {
+      statusText.textContent = `Status: ${msg}`;
+      const colorMap = {
+        sky: ['text-sky-400', 'bg-sky-400'],
+        emerald: ['text-emerald-400', 'bg-emerald-400'],
+        amber: ['text-amber-400', 'bg-amber-400'],
+        rose: ['text-rose-400', 'bg-rose-400']
+      };
+      statusText.className = `text-xs font-mono-tech ${colorMap[color][0]}`;
+      statusDot.className = `w-2 h-2 rounded-full ${colorMap[color][1]} animate-pulse`;
+    }
+
+    // =========================================================================
+    // 2. NODE SELECTION & INSPECTOR RENDERING
+    // =========================================================================
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      const data = NODE_DATA[nodeId];
+      if (!data) return;
+
+      // Highlight selected node
+      document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('selected'));
+      const activeEl = document.getElementById(`node-${nodeId}`);
+      if (activeEl) activeEl.classList.add('selected');
+
+      // Switch to Inspeksi Node tab automatically
+      switchSidebarTab('inspector');
+
+      // Populate Inspector Panel
+      const badgeEl = document.getElementById('insp-badge');
+      badgeEl.textContent = data.badge;
+      badgeEl.className = `inline-block px-2 py-0.5 rounded text-[10px] font-mono-tech uppercase tracking-wider mb-1.5 ${data.badgeColor}`;
+      badgeEl.classList.remove('hidden');
+
+      document.getElementById('insp-title').textContent = data.title;
+      document.getElementById('btn-reset-node').classList.remove('hidden');
+      document.getElementById('insp-desc').textContent = data.desc;
+
+      // Docs list
+      document.getElementById('insp-docs').innerHTML = `
+        <ul class="space-y-1.5 list-disc list-inside text-slate-200">
+          ${data.docs.map(d => `<li>${d}</li>`).join('')}
+        </ul>
+      `;
+
+      // Controls list
+      document.getElementById('insp-controls').innerHTML = `
+        <ul class="space-y-2 text-slate-200">
+          ${data.controls.map(c => `<li class="flex items-start gap-2"><span class="text-emerald-400 mt-0.5">&#10003;</span><span>${c}</span></li>`).join('')}
+        </ul>
+      `;
+
+      // Audit TOC & STOT
+      document.getElementById('insp-audit').innerHTML = `
+        <div class="space-y-2.5">
+          <div class="bg-sky-950/30 border border-sky-500/30 rounded-lg p-2.5">
+            <span class="font-mono-tech text-[10px] font-semibold uppercase text-sky-400 block mb-1">Test of Controls (TOC)</span>
+            <p class="text-slate-200 leading-relaxed">${data.audit.toc}</p>
+          </div>
+          <div class="bg-amber-950/25 border border-amber-500/30 rounded-lg p-2.5">
+            <span class="font-mono-tech text-[10px] font-semibold uppercase text-amber-400 block mb-1">Substantive Test (STOT)</span>
+            <p class="text-slate-200 leading-relaxed">${data.audit.stot}</p>
+          </div>
+        </div>
+      `;
+
+      updateStatus(`Inspeksi Node — ${data.title}`, 'sky');
+    }
+
+    function resetNodeInspector() {
+      selectedNodeId = null;
+      document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('selected'));
+      document.getElementById('insp-badge').classList.add('hidden');
+      document.getElementById('btn-reset-node').classList.add('hidden');
+      document.getElementById('insp-title').textContent = 'Pilih Node Pada Diagram';
+      document.getElementById('insp-desc').textContent = 'Klik node pada diagram sebelah kiri untuk menelaah fungsi alur dokumen, pengendalian internal, serta pengujian audit (TOC & STOT).';
+      document.getElementById('insp-docs').textContent = '-';
+      document.getElementById('insp-controls').textContent = '-';
+      document.getElementById('insp-audit').textContent = '-';
+      updateStatus('Siap (Pilih node atau jalankan simulasi)', 'sky');
+    }
+
+    document.querySelectorAll('.arch-node').forEach(nodeEl => {
+      nodeEl.addEventListener('click', () => {
+        selectNode(nodeEl.dataset.node);
+      });
+    });
+
+    document.getElementById('btn-reset-node').addEventListener('click', resetNodeInspector);
+
+    // =========================================================================
+    // 3. SIDEBAR TABS SWITCHER
+    // =========================================================================
+    function switchSidebarTab(tabName) {
+      document.querySelectorAll('.sidebar-tab').forEach(t => {
+        if (t.dataset.tab === tabName) {
+          t.classList.add('active', 'text-sky-400', 'border-sky-400', 'font-semibold');
+          t.classList.remove('text-slate-400', 'border-transparent', 'font-medium');
+        } else {
+          t.classList.remove('active', 'text-sky-400', 'border-sky-400', 'font-semibold');
+          t.classList.add('text-slate-400', 'border-transparent', 'font-medium');
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        if (p.id === `panel-${tabName}`) {
+          p.classList.remove('hidden');
+        } else {
+          p.classList.add('hidden');
+        }
+      });
+    }
+
+    document.querySelectorAll('.sidebar-tab').forEach(tab => {
+      tab.addEventListener('click', () => switchSidebarTab(tab.dataset.tab));
+    });
+
+    // =========================================================================
+    // 4. AUDIT MATRIX RENDERING
+    // =========================================================================
+    function renderAuditMatrix() {
+      const container = document.getElementById('matrix-list');
+      container.innerHTML = AUDIT_MATRIX_ITEMS.map(item => {
+        const isChecked = checkedMatrix.has(item.id);
+        return `
+          <div class="bg-[#090f1c] border ${isChecked ? 'border-emerald-500/50' : 'border-slate-800'} rounded-xl p-3.5 transition-all">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold text-sky-300">${item.objective}</span>
+              <label class="flex items-center gap-1.5 cursor-pointer text-[11px] ${isChecked ? 'text-emerald-400' : 'text-slate-400'}">
+                <input type="checkbox" data-matrix-id="${item.id}" ${isChecked ? 'checked' : ''} class="accent-emerald-500 rounded cursor-pointer" />
+                <span>${isChecked ? 'Terverifikasi' : 'Tandai Uji'}</span>
+              </label>
+            </div>
+            <div class="space-y-2 text-[11px] leading-relaxed">
+              <p class="text-slate-300"><strong class="text-slate-400">IC:</strong> ${item.control}</p>
+              <p class="text-sky-200/90"><strong class="text-sky-400">TOC:</strong> ${item.toc}</p>
+              <p class="text-amber-200/90"><strong class="text-amber-400">STOT:</strong> ${item.stot}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.matrixId;
+          if (e.target.checked) checkedMatrix.add(id);
+          else checkedMatrix.delete(id);
+          document.getElementById('audit-progress').textContent = `${checkedMatrix.size}/${AUDIT_MATRIX_ITEMS.length} Teruji`;
+          renderAuditMatrix();
+        });
+      });
+    }
+    renderAuditMatrix();
+
+    // =========================================================================
+    // 5. INTERACTIVE LANE 1 SIMULATOR
+    // =========================================================================
+    const simSelect = document.getElementById('sim-customer-select');
+    const simSlider = document.getElementById('sim-order-slider');
+    const simLimitDisplay = document.getElementById('sim-limit-display');
+    const simArDisplay = document.getElementById('sim-ar-display');
+    const simOrderDisplay = document.getElementById('sim-order-display');
+    const simFormulaBox = document.getElementById('sim-formula-box');
+    const simManagerBox = document.getElementById('sim-manager-box');
+    const simLog = document.getElementById('sim-log');
+
+    function updateSimulatorPreview() {
+      const preset = customerPresets[simSelect.value];
+      const orderVal = parseInt(simSlider.value, 10);
+      const totalExposure = preset.ar + orderVal;
+      const isWithinLimit = totalExposure <= preset.limit;
+
+      simLimitDisplay.textContent = formatRp(preset.limit);
+      simArDisplay.textContent = formatRp(preset.ar);
+      simOrderDisplay.textContent = formatRp(orderVal);
+
+      if (isWithinLimit) {
+        simFormulaBox.className = 'rounded-lg p-2.5 border text-xs font-mono-tech bg-emerald-950/30 border-emerald-500/40 text-emerald-300';
+        simFormulaBox.innerHTML = `AR (${formatJt(preset.ar)}) + Order (${formatJt(orderVal)}) = ${formatJt(totalExposure)} &lt;= Limit (${formatJt(preset.limit)}) &rarr; LOLOS LIMIT`;
+      } else {
+        simFormulaBox.className = 'rounded-lg p-2.5 border text-xs font-mono-tech bg-rose-950/35 border-rose-500/50 text-rose-300';
+        simFormulaBox.innerHTML = `AR (${formatJt(preset.ar)}) + Order (${formatJt(orderVal)}) = ${formatJt(totalExposure)} &gt; Limit (${formatJt(preset.limit)}) &rarr; OVER LIMIT (HOLD)`;
+      }
+    }
+
+    simSelect.addEventListener('change', updateSimulatorPreview);
+    simSlider.addEventListener('input', updateSimulatorPreview);
+
+    function appendSimLog(text, type = 'info') {
+      const colors = {
+        info: 'text-slate-300',
+        cyan: 'text-sky-400',
+        amber: 'text-amber-400',
+        emerald: 'text-emerald-400',
+        rose: 'text-rose-400'
+      };
+      const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+      const line = document.createElement('div');
+      line.className = colors[type] || 'text-slate-300';
+      line.textContent = `[${time}] ${text}`;
+      simLog.appendChild(line);
+      simLog.scrollTop = simLog.scrollHeight;
+    }
+
+    function clearSimHighlights() {
+      simTimers.forEach(t => clearTimeout(t));
+      simTimers = [];
+      document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('sim-active'));
+    }
+
+    function highlightSimNode(nodeId) {
+      document.querySelectorAll('.arch-node').forEach(n => n.classList.remove('sim-active'));
+      const el = document.getElementById(`node-${nodeId}`);
+      if (el) el.classList.add('sim-active');
+    }
+
+    document.getElementById('btn-run-sim').addEventListener('click', () => {
+      clearSimHighlights();
+      simManagerBox.classList.add('hidden');
+
+      const preset = customerPresets[simSelect.value];
+      const orderVal = parseInt(simSlider.value, 10);
+      const totalExposure = preset.ar + orderVal;
+      const isWithinLimit = totalExposure <= preset.limit;
+
+      appendSimLog(`--- Memulai Simulasi: ${preset.name} (${formatRp(orderVal)}) ---`, 'cyan');
+      updateStatus('Simulasi berjalan...', 'amber');
+
+      // Step 1: Customer
+      highlightSimNode('customer');
+      appendSimLog('1. Customer mengirimkan Customer Order (PO).', 'cyan');
+
+      // Step 2: Order Clerk
+      simTimers.push(setTimeout(() => {
+        highlightSimNode('order-clerk');
+        appendSimLog('2. Order Clerk menginput pesanan standar (Segregation of Duties aktif).', 'cyan');
+      }, 900));
+
+      // Step 3: Sales Order (# Seq)
+      simTimers.push(setTimeout(() => {
+        highlightSimNode('sales-order');
+        const seqNum = 'SO-' + Math.floor(10000 + Math.random() * 89999);
+        appendSimLog(`3. Sistem menerbitkan ${seqNum} dengan nomor urut pracetak (# Seq).`, 'cyan');
+      }, 1800));
+
+      // Step 4: Credit Engine ERP + Credit Limit Master
+      simTimers.push(setTimeout(() => {
+        highlightSimNode('credit-engine');
+        document.getElementById('node-credit-master').classList.add('sim-active');
+        appendSimLog(`4. Credit Engine ERP query ke Credit Limit Master: ${formatJt(preset.ar)} + ${formatJt(orderVal)} = ${formatJt(totalExposure)}.`, 'amber');
+      }, 2700));
+
+      // Step 5: Branching Decision
+      simTimers.push(setTimeout(() => {
+        document.getElementById('node-credit-master').classList.remove('sim-active');
+        if (isWithinLimit) {
+          highlightSimNode('approved-so');
+          appendSimLog(`5. [Lolos Limit] ${formatJt(totalExposure)} <= ${formatJt(preset.limit)}. Status: Approved Sales Order!`, 'emerald');
+          appendSimLog('6. Dokumen diteruskan ke Lane 2 (Gudang & Pengiriman).', 'emerald');
+          updateStatus('Simulasi Selesai: Approved Sales Order', 'emerald');
+        } else {
+          highlightSimNode('credit-manager');
+          appendSimLog(`5. [Over Limit] ${formatJt(totalExposure)} > ${formatJt(preset.limit)}. Pesanan di-HOLD otomatis!`, 'rose');
+          appendSimLog('6. Eskalasi ke Credit Manager untuk keputusan otorisasi khusus / tolak.', 'rose');
+          simManagerBox.classList.remove('hidden');
+          updateStatus('Menunggu Keputusan Credit Manager (Over Limit)', 'rose');
+        }
+      }, 3800));
+    });
+
+    // Credit Manager Manual Override / Reject Actions
+    document.getElementById('btn-mgr-approve').addEventListener('click', () => {
+      simManagerBox.classList.add('hidden');
+      highlightSimNode('approved-so');
+      appendSimLog('Credit Manager memberikan OTORISASI KHUSUS (Override tercatat di log audit).', 'emerald');
+      appendSimLog('Status berubah menjadi Approved Sales Order -> Lanjut ke Lane 2.', 'emerald');
+      updateStatus('Disetujui via Otorisasi Khusus Credit Manager', 'emerald');
+    });
+
+    document.getElementById('btn-mgr-reject').addEventListener('click', () => {
+      simManagerBox.classList.add('hidden');
+      clearSimHighlights();
+      appendSimLog('Credit Manager MENOLAK PESANAN karena risiko kredit terlalu tinggi.', 'rose');
+      updateStatus('Pesanan Ditolak oleh Credit Manager', 'rose');
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      simLog.innerHTML = '<div class="text-slate-500">&gt; Log dibersihkan. Siap menjalankan simulasi...</div>';
+    });
+
+    // Initialize default preview
+    updateSimulatorPreview();
+  </script>
+</body>
+</html>
