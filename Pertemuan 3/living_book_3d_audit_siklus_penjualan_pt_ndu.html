@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living Book 3D: Audit Siklus Penjualan PT NDU (Arens Ch. 16)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgDeep: '#080c0e',
+            bookCover: '#0f171a',
+            paperLeft: '#121b20',
+            paperRight: '#152025',
+            paperCrease: '#070b0d',
+            accentCyan: '#63c7d6',
+            accentSage: '#87d69b',
+            accentAmber: '#e8b954',
+            accentCoral: '#f27474',
+            inkMain: '#edf3f5',
+            inkMuted: '#90a6b0',
+            borderPaper: '#283b44'
+          },
+          fontFamily: {
+            headline: ['"Instrument Sans"', 'sans-serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #080c0e;
+      background-image: 
+        radial-gradient(circle at 50% 15%, rgba(99, 199, 214, 0.08), transparent 55%),
+        linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #edf3f5;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 3D Book Stage & Perspective */
+    .book-stage {
+      perspective: 2200px;
+      transform-style: preserve-3d;
+    }
+
+    .book-assembly {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 
+        0 30px 60px -15px rgba(0, 0, 0, 0.85),
+        0 0 0 1px #2f4550,
+        0 12px 0 -2px #0d1417,
+        0 13px 0 -2px #263840,
+        0 22px 0 -4px #0a1012,
+        0 23px 0 -4px #1f2e35;
+    }
+
+    /* Center Book Spine & Gutter Shadow */
+    .book-gutter {
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(0, 0, 0, 0.45) 45%,
+        rgba(0, 0, 0, 0.85) 50%,
+        rgba(0, 0, 0, 0.45) 55%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+
+    /* Page Flip Sheet Overlay */
+    .flip-leaf {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      z-index: 40;
+      display: none;
+    }
+
+    .flip-leaf.flipping-next {
+      display: block;
+      right: 0;
+      transform-origin: left center;
+      animation: flipPageNext 0.72s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+    }
+
+    .flip-leaf.flipping-prev {
+      display: block;
+      left: 0;
+      transform-origin: right center;
+      animation: flipPagePrev 0.72s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+    }
+
+    @keyframes flipPageNext {
+      0% { transform: rotateY(0deg); filter: brightness(1); }
+      50% { transform: rotateY(-90deg); filter: brightness(1.25); }
+      100% { transform: rotateY(-180deg); filter: brightness(0.95); }
+    }
+
+    @keyframes flipPagePrev {
+      0% { transform: rotateY(0deg); filter: brightness(1); }
+      50% { transform: rotateY(90deg); filter: brightness(1.25); }
+      100% { transform: rotateY(180deg); filter: brightness(0.95); }
+    }
+
+    /* 3D Pop-Up Paper Card Mechanism */
+    .popup-stage {
+      perspective: 900px;
+      transform-style: preserve-3d;
+    }
+
+    .popup-structure {
+      transform-style: preserve-3d;
+      transform: rotateX(18deg) translateY(0px);
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 18px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    .popup-stage:hover .popup-structure {
+      transform: rotateX(6deg) translateY(-6px) scale(1.015);
+    }
+
+    /* Predict-then-Reveal Origami Flap */
+    .origami-flap {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .origami-flap .flap-body {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transform-origin: top center;
+      transform: rotateX(-25deg);
+      transition: max-height 0.45s ease, opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), margin-top 0.3s ease;
+    }
+
+    .origami-flap.open .flap-body {
+      max-height: 260px;
+      opacity: 1;
+      transform: rotateX(0deg);
+      margin-top: 12px;
+    }
+
+    .origami-flap.open .flap-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Mechanical Gear Spin Animations */
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .gear-cw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCW 18s linear infinite;
+    }
+    .gear-ccw {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinCCW 12s linear infinite;
+    }
+    .gear-paused {
+      animation-play-state: paused;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0c1214; }
+    ::-webkit-scrollbar-thumb { background: #293c45; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 selection:bg-accentCyan/30 selection:text-accentCyan">
+
+  <!-- TOP BOOK HEADER & NAVIGATION BAR -->
+  <header class="w-full max-w-6xl mb-4 flex flex-col md:flex-row items-center justify-between gap-3 bg-bookCover/90 backdrop-blur-md border border-borderPaper rounded-2xl px-4 sm:px-6 py-3.5 shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-accentCyan/15 border border-accentCyan/40 flex items-center justify-center text-accentCyan font-mono font-bold text-sm shadow-inner">
+        3D
+      </div>
+      <div>
+        <div class="font-mono text-[11px] uppercase tracking-widest text-accentCyan">
+          LIVING BOOK EDITION // ARENS CH. 16
+        </div>
+        <h1 class="font-headline text-base sm:text-lg font-bold text-inkMain">
+          Audit Siklus Penjualan & Penagihan — PT NDU (FY 2023)
+        </h1>
+      </div>
+    </div>
+
+    <!-- Chapter Tabs & Audio/3D Controls -->
+    <div class="flex flex-wrap items-center justify-center gap-2">
+      <!-- Chapter Selector Pills -->
+      <nav aria-label="Navigasi Bab Buku" class="flex items-center bg-bgDeep p-1 rounded-xl border border-borderPaper">
+        <button data-chap="0" class="chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition">Bab 1</button>
+        <button data-chap="1" class="chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition">Bab 2</button>
+        <button data-chap="2" class="chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition">Bab 3</button>
+        <button data-chap="3" class="chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-semibold transition">Bab 4</button>
+      </nav>
+
+      <!-- 3D Tilt Toggle -->
+      <button id="btn-tilt-mode" title="Ubah Sudut Perspektif 3D" class="px-3 py-2 rounded-xl bg-paperRight border border-borderPaper hover:border-accentCyan/50 font-mono text-xs text-inkMuted hover:text-accentCyan transition flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span id="tilt-label">3D: DATAR</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="btn-sound-toggle" title="Efek Suara Kertas & Mekanik" class="px-3 py-2 rounded-xl bg-paperRight border border-borderPaper hover:border-accentSage/50 font-mono text-xs text-accentSage transition flex items-center gap-1.5">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline">SUARA</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3D POP-UP BOOK SPREAD -->
+  <main class="book-stage w-full max-w-6xl my-auto">
+    <div id="book-assembly" class="book-assembly rounded-2xl bg-bookCover border border-[#38515c] overflow-hidden">
+      
+      <!-- Animated Page Flip Overlay Leaf -->
+      <div id="flip-leaf" class="flip-leaf bg-gradient-to-r from-[#19262c] via-[#22333b] to-[#131d22] border-x border-accentCyan/30 shadow-2xl">
+        <div class="h-full w-full flex items-center justify-center opacity-40 font-mono text-xs text-accentCyan tracking-widest">
+          MEMBALIK HALAMAN...
+        </div>
+      </div>
+
+      <!-- Two-Page Spread Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 relative min-h-[540px]">
+        
+        <!-- Center Spine Crease (Visible on Desktop) -->
+        <div class="hidden lg:block book-gutter absolute inset-y-0 left-1/2 -translate-x-1/2 w-12 z-20"></div>
+        <!-- Spine Binding Stitches -->
+        <div class="hidden lg:flex flex-col justify-around items-center absolute inset-y-8 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+          <span class="w-1.5 h-4 rounded-full bg-[#38515c]/70"></span>
+          <span class="w-1.5 h-4 rounded-full bg-[#38515c]/70"></span>
+          <span class="w-1.5 h-4 rounded-full bg-[#38515c]/70"></span>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- LEFT PAGE: TEORI ARENS, ASERSI & MISKONSEPSI (PREDICT-REVEAL)   -->
+        <!-- =============================================================== -->
+        <section id="left-page-container" class="p-6 sm:p-8 lg:pr-10 bg-gradient-to-br from-[#10181c] via-[#131e23] to-[#0f171b] border-b lg:border-b-0 border-paperCrease flex flex-col justify-between relative">
+          <!-- Page Corner Bookmark & Number -->
+          <div class="flex items-center justify-between text-xs font-mono text-inkMuted mb-4 pb-2.5 border-b border-borderPaper/70">
+            <span id="left-running-head" class="text-accentCyan font-semibold">BAB 2 // PENGUJIAN SUBSTANTIF (STOT)</span>
+            <span id="left-page-num">HAL. 03</span>
+          </div>
+
+          <!-- Dynamic Left Page Content -->
+          <div id="left-page-content" class="space-y-4 my-auto">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Left Page Footer Hint -->
+          <div class="mt-6 pt-3 border-t border-borderPaper/50 flex items-center justify-between font-mono text-[11px] text-inkMuted">
+            <span>ARENS, ELDER, BEASLEY — CH. 16</span>
+            <span class="text-accentCyan/80">KLIK LIPATAN UNTUK MEMBUKA FAKTA</span>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- RIGHT PAGE: POP-UP 3D MECHANISM & INTERACTIVE AUDIT LAB         -->
+        <!-- =============================================================== -->
+        <section id="right-page-container" class="p-6 sm:p-8 lg:pl-10 bg-gradient-to-bl from-[#121c21] via-[#162228] to-[#10181c] flex flex-col justify-between relative">
+          <!-- Page Header -->
+          <div class="flex items-center justify-between text-xs font-mono text-inkMuted mb-4 pb-2.5 border-b border-borderPaper/70">
+            <span id="right-running-head" class="text-accentAmber font-semibold">MODEL POP-UP & LAB INTERAKTIF</span>
+            <span id="right-page-num">HAL. 04</span>
+          </div>
+
+          <!-- Dynamic Right Page Content -->
+          <div id="right-page-content" class="space-y-4 my-auto">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Persistent Live Telemetry Readout Bar -->
+          <div class="mt-5 bg-[#090e10] rounded-xl p-3.5 border border-[#243740] font-mono text-xs shadow-inner">
+            <div class="flex items-center justify-between text-[10px] text-inkMuted mb-2 pb-1.5 border-b border-borderPaper/60">
+              <span>TELEMETRI SALDO AUDITED PT NDU (FY2023)</span>
+              <span id="telemetry-status" class="text-accentSage font-semibold">TERKALIBRASI</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="bg-paperLeft/90 p-2 rounded-lg border border-borderPaper/60">
+                <div class="text-[10px] text-inkMuted">PENJUALAN ADJ</div>
+                <div id="readout-sales" class="text-accentSage font-bold text-xs sm:text-[13px] mt-0.5">
+                  <bdi dir="ltr">Rp184.390.000.000</bdi>
+                </div>
+              </div>
+              <div class="bg-paperLeft/90 p-2 rounded-lg border border-borderPaper/60">
+                <div class="text-[10px] text-inkMuted">PIUTANG ADJ</div>
+                <div id="readout-ar" class="text-accentSage font-bold text-xs sm:text-[13px] mt-0.5">
+                  <bdi dir="ltr">Rp27.770.000.000</bdi>
+                </div>
+              </div>
+              <div class="bg-paperLeft/90 p-2 rounded-lg border border-borderPaper/60">
+                <div class="text-[10px] text-inkMuted">NET SALES ADJ</div>
+                <div id="readout-netsales" class="text-accentCyan font-bold text-xs sm:text-[13px] mt-0.5">
+                  <bdi dir="ltr">Rp181.970.000.000</bdi>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM BOOK PAGE TURN CONTROLS -->
+  <footer class="w-full max-w-6xl mt-4 flex items-center justify-between gap-3 bg-bookCover/90 border border-borderPaper rounded-2xl px-4 sm:px-6 py-3">
+    <button id="btn-prev-page" class="px-4 py-2 rounded-xl bg-paperRight border border-borderPaper hover:border-accentCyan text-inkMain font-mono text-xs font-semibold disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-2">
+      <span>←</span>
+      <span>HALAMAN SEBELUMNYA</span>
+    </button>
+
+    <div class="flex items-center gap-2 font-mono text-xs text-inkMuted">
+      <span>BAB</span>
+      <span id="footer-chap-indicator" class="px-2.5 py-0.5 rounded bg-accentCyan/15 text-accentCyan font-bold">2 / 4</span>
+    </div>
+
+    <button id="btn-next-page" class="px-4 py-2 rounded-xl bg-accentCyan text-bgDeep font-mono text-xs font-bold hover:bg-[#7ad6e4] disabled:opacity-35 disabled:pointer-events-none transition flex items-center gap-2 shadow-[0_0_15px_rgba(99,199,214,0.25)]">
+      <span>HALAMAN BERIKUTNYA</span>
+      <span>→</span>
+    </button>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT: LIVING BOOK ENGINE, AUDIO SYNTH & INTERACTIVE POP-UP LABS   -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. AUDIO SYNTHESIZER (SUARA KERTAS & RODA GIGI TANPA FILE EKSTERNAL)
+    // =========================================================================
+    let soundEnabled = true;
+    let sharedAudioCtx = null;
+
+    function getAudioContext() {
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    }
+
+    function playPaperSound(type = 'flip') {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+
+        if (type === 'flip') {
+          // Crisp paper rustle using filtered white noise + soft low thump
+          const bufferSize = ctx.sampleRate * 0.24;
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+          }
+
+          const whiteNoise = ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(2200, now + 0.22);
+          filter.Q.value = 1.4;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          whiteNoise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          whiteNoise.start(now);
+        } else if (type === 'flap') {
+          // Origami fold click
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.09);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        } else if (type === 'gear') {
+          // Mechanical calibration tick
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.07);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {
+        // Ignore audio autoplay restriction if triggered before gesture
+      }
+    }
+
+    // =========================================================================
+    // 2. DATA 6 SAMPEL TRANSAKSI PT NDU (BAB 2 LAB)
+    // =========================================================================
+    const sampleTransactions = [
+      {
+        id: 'TRX-001',
+        date: '14 Des 2023',
+        customer: 'PT Cakrawala Logistik',
+        amount: 'Rp420.000.000',
+        docs: 'SO ✓ | BOL ✓ | SI ✓',
+        status: 'VALID',
+        badgeColor: 'text-accentSage bg-accentSage/15 border-accentSage/40',
+        finding: 'Sesuai 3-Way Match. Barang dikirim & diterima sebelum akhir tahun. Tidak perlu koreksi.'
+      },
+      {
+        id: 'TRX-002',
+        date: '27 Des 2023',
+        customer: 'CV Mitra Sejahtera',
+        amount: 'Rp340.000.000',
+        docs: 'SO ✓ | BOL ✗ | SI ✓',
+        status: 'AJE-01 (FIKTIF)',
+        badgeColor: 'text-accentCoral bg-accentCoral/15 border-accentCoral/40',
+        finding: 'Pelanggaran Occurrence: Faktur terbit tanpa Bill of Lading (barang fiktif/belum keluar gudang).'
+      },
+      {
+        id: 'TRX-003',
+        date: '29 Des 2023',
+        customer: 'PT Nusantara Baja',
+        amount: 'Rp270.000.000',
+        docs: 'SO ✓ | BOL ✓ (FOB Dest.)',
+        status: 'AJE-02 (CUTOFF)',
+        badgeColor: 'text-accentCoral bg-accentCoral/15 border-accentCoral/40',
+        finding: 'Pelanggaran Cutoff: Syarat FOB Destination, barang baru tiba di gudang pembeli 3 Jan 2024.'
+      },
+      {
+        id: 'TRX-004',
+        date: '28 Des 2023',
+        customer: 'PT Sinar Abadi',
+        amount: 'Rp515.000.000',
+        docs: 'SO ✓ | BOL ✓ | SI ✓',
+        status: 'VALID',
+        badgeColor: 'text-accentSage bg-accentSage/15 border-accentSage/40',
+        finding: 'Otorisasi kredit lengkap, harga sesuai daftar resmi, dan transfer risiko terpenuhi di FY23.'
+      },
+      {
+        id: 'TRX-005',
+        date: '30 Des 2023',
+        customer: 'UD Makmur Jaya',
+        amount: 'Rp120.000.000',
+        docs: 'Klaim Retur Rusak',
+        status: 'AJE-03 (RETUR)',
+        badgeColor: 'text-accentAmber bg-accentAmber/15 border-accentAmber/40',
+        finding: 'Kredit memo atas barang rusak yang diterima kembali 30 Des 2023 belum dicatat ke Piutang.'
+      },
+      {
+        id: 'TRX-006',
+        date: '31 Des 2023',
+        customer: 'PT Global Kargo',
+        amount: 'Rp680.000.000',
+        docs: 'SO ✓ | BOL ✓ (FOB Ship)',
+        status: 'VALID',
+        badgeColor: 'text-accentSage bg-accentSage/15 border-accentSage/40',
+        finding: 'Syarat FOB Shipping Point: barang diserahkan ke kurir pada 31 Des pukul 16.00 WIB. Sah diakui.'
+      }
+    ];
+
+    // =========================================================================
+    // 3. KONTEN 4 BAB LIVING BOOK 3D (ARENS CH. 16 — PT NDU)
+    // =========================================================================
+    const chapters = [
+      // BAB 1
+      {
+        leftHead: 'BAB 1 // PENGENDALIAN INTERNAL & ASERSI',
+        leftPage: 'HAL. 01',
+        rightHead: 'POP-UP ARSITEKTUR OTORISASI PT NDU',
+        rightPage: 'HAL. 02',
+        renderLeft: () => `
+          <h2 class="font-headline text-xl sm:text-2xl font-bold text-accentCyan leading-snug">
+            Bab 1: Metodologi Audit Siklus Penjualan & Penagihan
+          </h2>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            Menurut <strong class="text-inkMain">Arens et al. (Bab 16)</strong>, auditor harus memahami pengendalian internal PT NDU sebelum menetapkan risiko pengendalian (<em>Control Risk</em>). Pemisahan tugas antara fungsi penerimaan pesanan, persetujuan kredit, pengiriman barang, dan penagihan menjadi kunci pencegahan salah saji.
+          </p>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="p-3 rounded-xl bg-[#0d1417] border border-borderPaper">
+              <div class="font-mono text-[11px] text-accentCyan font-bold">OCCURRENCE</div>
+              <div class="text-xs text-inkMuted mt-1">Penjualan yang dicatat benar-benar dikirim ke pelanggan riil.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#0d1417] border border-borderPaper">
+              <div class="font-mono text-[11px] text-accentSage font-bold">COMPLETENESS</div>
+              <div class="text-xs text-inkMuted mt-1">Seluruh pengiriman yang sah telah ditagih & dijurnal.</div>
+            </div>
+          </div>
+
+          <div class="origami-flap bg-[#19262c] border border-dashed border-accentCyan rounded-xl p-4 cursor-pointer" onclick="toggleFlap(this)">
+            <div class="flex items-center justify-between font-semibold text-xs sm:text-sm text-inkMain">
+              <span>💡 Miskonsepsi Pengendalian: Tarik Lipatan Kertas Ini</span>
+              <span class="flap-chevron text-accentCyan font-mono transition-transform">▼</span>
+            </div>
+            <div class="flap-body text-xs text-accentSage leading-relaxed border-t border-borderPaper/60 pt-2.5">
+              <strong>Fakta Audit:</strong> Bagian Penagihan (Billing) PT NDU <u>tidak boleh</u> memiliki kewenangan menyetujui limit kredit atau menghapus piutang tak tertagih. Jika fungsi ini dirangkap, staf dapat menutupi penjualan fiktif dengan menerbitkan kredit memo ilegal.
+            </div>
+          </div>
+        `,
+        renderRight: () => `
+          <h3 class="font-headline text-lg font-bold text-accentAmber">
+            Pop-Up 3D: Alur Pemisahan Tugas (Segregation of Duties)
+          </h3>
+          <div class="popup-stage py-1">
+            <div class="popup-structure bg-[#090e10] border border-accentCyan/40 rounded-xl p-3">
+              <svg viewBox="0 0 420 220" class="w-full h-auto">
+                <!-- Base Folded Paper Plane -->
+                <polygon points="30,175 210,115 390,175 210,212" fill="#141e23" stroke="#38515c" stroke-width="1.2"/>
+                <line x1="210" y1="115" x2="210" y2="212" stroke="#243740" stroke-dasharray="3 3"/>
+                
+                <!-- 4 Standing Pop-Up Pillars -->
+                <g transform="translate(65, 115)">
+                  <rect x="0" y="0" width="62" height="44" rx="6" fill="#18272e" stroke="#63c7d6" stroke-width="1.5"/>
+                  <text x="31" y="19" text-anchor="middle" fill="#63c7d6" font-family="Geist Mono" font-size="9" font-weight="bold">1. SALES</text>
+                  <text x="31" y="32" text-anchor="middle" fill="#edf3f5" font-family="Plus Jakarta Sans" font-size="8">Terima SO</text>
+                </g>
+
+                <g transform="translate(145, 85)">
+                  <rect x="0" y="0" width="62" height="44" rx="6" fill="#18272e" stroke="#e8b954" stroke-width="1.5"/>
+                  <text x="31" y="19" text-anchor="middle" fill="#e8b954" font-family="Geist Mono" font-size="9" font-weight="bold">2. KREDIT</text>
+                  <text x="31" y="32" text-anchor="middle" fill="#edf3f5" font-family="Plus Jakarta Sans" font-size="8">Otorisasi</text>
+                </g>
+
+                <g transform="translate(225, 85)">
+                  <rect x="0" y="0" width="62" height="44" rx="6" fill="#18272e" stroke="#87d69b" stroke-width="1.5"/>
+                  <text x="31" y="19" text-anchor="middle" fill="#87d69b" font-family="Geist Mono" font-size="9" font-weight="bold">3. GUDANG</text>
+                  <text x="31" y="32" text-anchor="middle" fill="#edf3f5" font-family="Plus Jakarta Sans" font-size="8">Terbit BOL</text>
+                </g>
+
+                <g transform="translate(300, 115)">
+                  <rect x="0" y="0" width="62" height="44" rx="6" fill="#18272e" stroke="#f27474" stroke-width="1.5"/>
+                  <text x="31" y="19" text-anchor="middle" fill="#f27474" font-family="Geist Mono" font-size="9" font-weight="bold">4. BILLING</text>
+                  <text x="31" y="32" text-anchor="middle" fill="#edf3f5" font-family="Plus Jakarta Sans" font-size="8">Faktur (SI)</text>
+                </g>
+
+                <!-- Flow Arrows -->
+                <path d="M127,130 L145,112 M207,107 L225,107 M287,112 L300,130" stroke="#63c7d6" stroke-width="1.5" stroke-dasharray="3 2"/>
+              </svg>
+            </div>
+          </div>
+          <p class="text-xs text-inkMuted">
+            Arahkan kursor ke model pop-up di atas untuk menegakkan struktur kertas 3D. Setiap pilar departemen harus terpisah secara organisasi di PT NDU.
+          </p>
+        `
+      },
+
+      // BAB 2 (Core User Snippet Chapter - Enhanced)
+      {
+        leftHead: 'BAB 2 // SUBSTANTIVE TESTS (STOT)',
+        leftPage: 'HAL. 03',
+        rightHead: 'LAB VOUCHING 6 SAMPEL TRANSAKSI',
+        rightPage: 'HAL. 04',
+        renderLeft: () => `
+          <h2 class="font-headline text-xl sm:text-2xl font-bold text-accentCyan leading-snug">
+            Bab 2: Substantive Tests of Transactions (STOT)
+          </h2>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            Pengujian substantif dilakukan untuk memverifikasi <strong class="text-inkMain">6 sampel transaksi penjualan PT NDU</strong> guna memastikan keterjadian (<em>occurrence</em>), kelengkapan (<em>completeness</em>), serta pisah batas (<em>cutoff</em>).
+          </p>
+
+          <!-- Interactive Predict-then-Reveal Origami Flap -->
+          <div class="origami-flap bg-[#1c2a30] border border-dashed border-accentCyan rounded-xl p-4 cursor-pointer" onclick="toggleFlap(this)">
+            <div class="flex items-center justify-between font-semibold text-xs sm:text-sm text-inkMain">
+              <span>💡 Miskonsepsi Audit: Tarik Lipatan Kertas Ini</span>
+              <span class="flap-chevron text-accentCyan font-mono transition-transform">▼</span>
+            </div>
+            <div class="flap-body text-xs text-accentSage leading-relaxed border-t border-borderPaper/60 pt-2.5">
+              <strong>Fakta Audit:</strong> Penjualan TIDAK boleh diakui hanya berdasarkan terbitnya Faktur (SI). Tanpa bukti dokumen pengiriman fisik (<em>Bill of Lading / BOL</em>), transaksi diklasifikasikan sebagai <strong class="text-accentCoral">Penjualan Fiktif (TRX-002)</strong> dan wajib dikoreksi melalui <strong>AJE-01</strong>.
+            </div>
+          </div>
+
+          <div class="bg-[#0b1114] border border-borderPaper rounded-xl p-3 text-xs space-y-1.5">
+            <div class="font-mono text-[11px] text-accentAmber font-semibold">ARAH PENGUJIAN AUDIT:</div>
+            <div class="text-inkMuted">• <strong class="text-inkMain">Vouching (Jurnal → BOL):</strong> Menguji asersi <em>Occurrence</em>.</div>
+            <div class="text-inkMuted">• <strong class="text-inkMain">Tracing (BOL → Jurnal):</strong> Menguji asersi <em>Completeness</em>.</div>
+          </div>
+        `,
+        renderRight: () => `
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline text-lg font-bold text-accentAmber">
+              Inspektor 6 Sampel Transaksi PT NDU
+            </h3>
+            <span class="font-mono text-[11px] text-accentCyan">KLIK BARIS SAMPEL</span>
+          </div>
+
+          <!-- Interactive 6-Sample Selector Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="sample-grid">
+            ${sampleTransactions.map((trx, idx) => `
+              <button onclick="selectSample(${idx})" class="sample-btn text-left p-2.5 rounded-xl bg-[#0d1417] border ${idx === 1 ? 'border-accentCoral ring-1 ring-accentCoral/40' : 'border-borderPaper'} hover:border-accentCyan transition">
+                <div class="font-mono text-xs font-bold text-inkMain">${trx.id}</div>
+                <div class="font-mono text-[10px] text-inkMuted mt-0.5">${trx.amount}</div>
+                <div class="mt-1.5 inline-block px-1.5 py-0.5 rounded text-[9px] font-mono border ${trx.badgeColor}">
+                  ${trx.status}
+                </div>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Selected Sample Pop-Up Detail Card -->
+          <div id="sample-detail-card" class="popup-stage">
+            <div class="popup-structure bg-[#0a1013] border border-accentCoral/50 rounded-xl p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between font-mono text-xs">
+                <span class="text-accentCoral font-bold" id="sd-header">TRX-002 // CV Mitra Sejahtera</span>
+                <span class="text-inkMuted" id="sd-docs">SO ✓ | BOL ✗ | SI ✓</span>
+              </div>
+              <p class="text-xs text-inkMain leading-relaxed" id="sd-finding">
+                Pelanggaran Occurrence: Faktur terbit tanpa Bill of Lading (barang fiktif/belum keluar gudang).
+              </p>
+            </div>
+          </div>
+        `
+      },
+
+      // BAB 3
+      {
+        leftHead: 'BAB 3 // CUTOFF & ANALYTICAL PROCEDURES',
+        leftPage: 'HAL. 05',
+        rightHead: 'SIMULATOR PISAH BATAS 31 DESEMBER',
+        rightPage: 'HAL. 06',
+        renderLeft: () => `
+          <h2 class="font-headline text-xl sm:text-2xl font-bold text-accentCyan leading-snug">
+            Bab 3: Uji Pisah Batas (Cutoff) & Prosedur Analitis
+          </h2>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            Salah saji pisah batas terjadi ketika transaksi tahun buku berikutnya dicatat pada tahun berjalan (atau sebaliknya). Auditor memeriksa 5 dokumen pengiriman terakhir sebelum 31 Desember 2023 dan 5 dokumen pertama di Januari 2024.
+          </p>
+
+          <div class="origami-flap bg-[#1c2a30] border border-dashed border-accentAmber rounded-xl p-4 cursor-pointer" onclick="toggleFlap(this)">
+            <div class="flex items-center justify-between font-semibold text-xs sm:text-sm text-inkMain">
+              <span>💡 Jebakan FOB Destination vs Shipping Point</span>
+              <span class="flap-chevron text-accentAmber font-mono transition-transform">▼</span>
+            </div>
+            <div class="flap-body text-xs text-accentSage leading-relaxed border-t border-borderPaper/60 pt-2.5">
+              <strong>Fakta Audit (PSAK 72):</strong> Pada syarat <em>FOB Destination</em>, pengendalian barang baru berpindah saat tiba di gudang pelanggan. Karena pengiriman <strong>TRX-003 (Rp270 Jt)</strong> dan kloter akhir <strong>(Rp340 Jt)</strong> baru tiba Januari 2024, total <strong class="text-accentCoral">Rp610.000.000</strong> harus dikeluarkan dari penjualan 2023.
+            </div>
+          </div>
+        `,
+        renderRight: () => `
+          <h3 class="font-headline text-lg font-bold text-accentAmber">
+            Pop-Up Gate: Garis Batas 31 Des 2023 (23:59 WIB)
+          </h3>
+
+          <div class="popup-stage">
+            <div class="popup-structure bg-[#090e10] border border-borderPaper rounded-xl p-3">
+              <svg viewBox="0 0 420 195" class="w-full h-auto">
+                <!-- Timeline Track -->
+                <rect x="25" y="135" width="185" height="14" rx="4" fill="#182c24" stroke="#87d69b"/>
+                <text x="117" y="164" text-anchor="middle" fill="#87d69b" font-family="Geist Mono" font-size="9" font-weight="bold">PERIODE FY 2023 (SAH)</text>
+
+                <rect x="210" y="135" width="185" height="14" rx="4" fill="#2d1719" stroke="#f27474"/>
+                <text x="302" y="164" text-anchor="middle" fill="#f27474" font-family="Geist Mono" font-size="9" font-weight="bold">PERIODE FY 2024 (TUNDA)</text>
+
+                <!-- Vertical Cutoff Wall -->
+                <line x1="210" y1="22" x2="210" y2="178" stroke="#f27474" stroke-width="2.5" stroke-dasharray="5 3"/>
+                <rect x="162" y="14" width="96" height="20" rx="4" fill="#f27474"/>
+                <text x="210" y="27" text-anchor="middle" fill="#090e10" font-family="Geist Mono" font-size="9" font-weight="bold">31 DES 23:59</text>
+
+                <!-- Truck / Shipment Marker -->
+                <g id="cutoff-truck" transform="translate(245, 78)">
+                  <rect x="0" y="0" width="118" height="42" rx="6" fill="#1c272e" stroke="#e8b954" stroke-width="1.5"/>
+                  <text x="59" y="17" text-anchor="middle" fill="#e8b954" font-family="Geist Mono" font-size="9" font-weight="bold">FOB DESTINATION</text>
+                  <text x="59" y="31" text-anchor="middle" fill="#edf3f5" font-family="Plus Jakarta Sans" font-size="8.5">Tiba: 3 Jan 2024</text>
+                </g>
+              </svg>
+
+              <!-- Interactive Incoterms Toggle -->
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-borderPaper/60">
+                <span class="font-mono text-[11px] text-inkMuted">Uji Syarat Pengiriman:</span>
+                <div class="flex gap-1.5">
+                  <button onclick="setCutoffTerm('dest')" class="px-2.5 py-1 rounded bg-accentCoral/20 border border-accentCoral/50 text-accentCoral font-mono text-[10px] font-bold">FOB Destination</button>
+                  <button onclick="setCutoffTerm('ship')" class="px-2.5 py-1 rounded bg-accentSage/20 border border-accentSage/50 text-accentSage font-mono text-[10px] font-bold">FOB Shipping Point</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="cutoff-verdict" class="text-xs font-mono text-accentCoral bg-accentCoral/10 border border-accentCoral/30 rounded-lg px-3 py-2">
+            STATUS: Tunda Pengakuan Pendapatan → Koreksi AJE (-Rp610.000.000).
+          </div>
+        `
+      },
+
+      // BAB 4 (Differential Gear Balance Calibrator from User Prompt)
+      {
+        leftHead: 'BAB 4 // REKONSILIASI & JURNAL AJE',
+        leftPage: 'HAL. 07',
+        rightHead: 'DIFFERENTIAL GEAR BALANCE CALIBRATOR',
+        rightPage: 'HAL. 08',
+        renderLeft: () => `
+          <h2 class="font-headline text-xl sm:text-2xl font-bold text-accentCyan leading-snug">
+            Bab 4: Ikhtisar Jurnal Penyesuaian Audit (AJE)
+          </h2>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            Setelah seluruh bukti audit dikumpulkan, auditor menyusun <em>Audit Adjusting Journal Entries (AJE)</em> untuk menyelaraskan saldo buku besar PT NDU dengan Standar Akuntansi Keuangan (PSAK).
+          </p>
+
+          <div class="space-y-2 text-xs font-mono">
+            <div class="p-2.5 rounded-lg bg-[#0c1316] border border-borderPaper flex justify-between items-center">
+              <span><strong>AJE-01/02:</strong> Koreksi Penjualan & Cutoff</span>
+              <span class="text-accentCoral font-bold">-Rp610.000.000</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0c1316] border border-borderPaper flex justify-between items-center">
+              <span><strong>AJE-03:</strong> Retur & Penyisihan Piutang</span>
+              <span class="text-accentCoral font-bold">-Rp120.000.000</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-[#0c1316] border border-borderPaper flex justify-between items-center">
+              <span><strong>REKLAS:</strong> Diskon & Retur ke Net Sales</span>
+              <span class="text-accentAmber font-bold">-Rp2.420.000.000</span>
+            </div>
+          </div>
+
+          <div class="origami-flap bg-[#1c2a30] border border-dashed border-accentSage rounded-xl p-3.5 cursor-pointer" onclick="toggleFlap(this)">
+            <div class="flex items-center justify-between font-semibold text-xs text-inkMain">
+              <span>💡 Opini Audit Wajar Tanpa Pengecualian (WTP)</span>
+              <span class="flap-chevron text-accentSage font-mono transition-transform">▼</span>
+            </div>
+            <div class="flap-body text-xs text-accentSage leading-relaxed border-t border-borderPaper/60 pt-2">
+              Manajemen PT NDU menyetujui seluruh usulan AJE auditor. Saldo akhir <strong>Penjualan Audited Rp184,39 M</strong>, <strong>Piutang Audited Rp27,77 M</strong>, dan <strong>Net Sales Rp181,97 M</strong> disajikan secara wajar.
+            </div>
+          </div>
+        `,
+        renderRight: () => `
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline text-lg font-bold text-accentAmber">
+              Differential Gear Balance Calibrator
+            </h3>
+            <button onclick="toggleCalibrationMode()" id="btn-calibrate-gear" class="px-2.5 py-1 rounded-lg bg-accentSage/20 border border-accentSage/50 text-accentSage font-mono text-[11px] font-bold hover:bg-accentSage/30 transition">
+              MODE: AUDITED
+            </button>
+          </div>
+
+          <!-- Pop-Up 3D Differential Gear SVG -->
+          <div class="popup-stage">
+            <div class="popup-structure bg-[#090e10] border border-accentAmber/40 rounded-xl p-2.5">
+              <svg viewBox="0 0 400 205" class="w-full h-auto">
+                <!-- Isometric Base & Gantry Frame -->
+                <polygon points="45,165 200,90 355,165 200,200" fill="#162126" stroke="#38515c" stroke-width="1.2"/>
+                <line x1="95" y1="138" x2="305" y2="138" stroke="#8ea5b0" stroke-width="4" stroke-linecap="round"/>
+                
+                <!-- Center Calibrator Tower -->
+                <rect x="178" y="64" width="44" height="74" rx="4" fill="#263842" stroke="#63c7d6" stroke-width="1.5"/>
+                <circle cx="200" cy="101" r="14" fill="#090e10" stroke="#87d69b" stroke-width="2"/>
+                <circle cx="200" cy="101" r="5" fill="#87d69b"/>
+
+                <!-- Left Differential Gear (Sales Ledger) -->
+                <g class="gear-cw" id="gear-left">
+                  <circle cx="128" cy="102" r="28" fill="#18252b" stroke="#63c7d6" stroke-width="2.5" stroke-dasharray="7 4"/>
+                  <circle cx="128" cy="102" r="12" fill="#0c1214" stroke="#63c7d6" stroke-width="1.5"/>
+                </g>
+                <text x="128" y="148" text-anchor="middle" fill="#63c7d6" font-family="Geist Mono" font-size="8.5" font-weight="bold">SALES GEAR</text>
+
+                <!-- Right Differential Gear (AR Subledger) -->
+                <g class="gear-ccw" id="gear-right">
+                  <circle cx="272" cy="102" r="28" fill="#18252b" stroke="#e8b954" stroke-width="2.5" stroke-dasharray="7 4"/>
+                  <circle cx="272" cy="102" r="12" fill="#0c1214" stroke="#e8b954" stroke-width="1.5"/>
+                </g>
+                <text x="272" y="148" text-anchor="middle" fill="#e8b954" font-family="Geist Mono" font-size="8.5" font-weight="bold">AR GEAR</text>
+
+                <!-- Top Balance Beam -->
+                <line x1="128" y1="62" x2="272" y2="62" stroke="#87d69b" stroke-width="2.5"/>
+                <polygon points="200,48 193,60 207,60" fill="#87d69b"/>
+              </svg>
+            </div>
+          </div>
+          <p class="text-xs text-inkMuted">
+            Klik tombol <strong class="text-accentSage">MODE: AUDITED / UNADJUSTED</strong> untuk melihat kalibrasi roda gigi diferensial mengubah panel telemetri di bawah.
+          </p>
+        `
+      }
+    ];
+
+    // =========================================================================
+    // 4. STATE & NAVIGATION ENGINE
+    // =========================================================================
+    let currentChapterIndex = 1; // Start at Bab 2 (matches user's snippet focus)
+    let isTilted3D = false;
+    let isAuditedMode = true;
+
+    const leftHeadEl = document.getElementById('left-running-head');
+    const leftPageEl = document.getElementById('left-page-num');
+    const rightHeadEl = document.getElementById('right-running-head');
+    const rightPageEl = document.getElementById('right-page-num');
+    const leftContentEl = document.getElementById('left-page-content');
+    const rightContentEl = document.getElementById('right-page-content');
+    const flipLeafEl = document.getElementById('flip-leaf');
+
+    function renderChapter(index, flipDirection = null) {
+      const chap = chapters[index];
+      if (!chap) return;
+
+      if (flipDirection) {
+        playPaperSound('flip');
+        flipLeafEl.classList.remove('flipping-next', 'flipping-prev');
+        void flipLeafEl.offsetWidth; // trigger reflow
+        flipLeafEl.classList.add(flipDirection === 'next' ? 'flipping-next' : 'flipping-prev');
+        setTimeout(() => {
+          flipLeafEl.classList.remove('flipping-next', 'flipping-prev');
+        }, 720);
+      }
+
+      currentChapterIndex = index;
+      leftHeadEl.textContent = chap.leftHead;
+      leftPageEl.textContent = chap.leftPage;
+      rightHeadEl.textContent = chap.rightHead;
+      rightPageEl.textContent = chap.rightPage;
+
+      leftContentEl.innerHTML = chap.renderLeft();
+      rightContentEl.innerHTML = chap.renderRight();
+
+      // Update Tab Pills
+      document.querySelectorAll('.chap-tab').forEach((btn, idx) => {
+        if (idx === index) {
+          btn.className = 'chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-accentCyan text-bgDeep shadow';
+        } else {
+          btn.className = 'chap-tab px-2.5 py-1.5 rounded-lg font-mono text-xs font-medium text-inkMuted hover:text-inkMain';
+        }
+      });
+
+      // Update Prev/Next Buttons
+      document.getElementById('btn-prev-page').disabled = index === 0;
+      document.getElementById('btn-next-page').disabled = index === chapters.length - 1;
+      document.getElementById('footer-chap-indicator').textContent = `${index + 1} / ${chapters.length}`;
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE LAB HANDLERS
+    // =========================================================================
+    window.toggleFlap = function(el) {
+      el.classList.toggle('open');
+      playPaperSound('flap');
+    };
+
+    window.selectSample = function(idx) {
+      const trx = sampleTransactions[idx];
+      if (!trx) return;
+      playPaperSound('flap');
+
+      // Highlight selected button
+      document.querySelectorAll('.sample-btn').forEach((btn, i) => {
+        btn.classList.remove('border-accentCyan', 'border-accentCoral', 'ring-1', 'ring-accentCoral/40', 'ring-accentCyan/40');
+        if (i === idx) {
+          const isIssue = trx.status !== 'VALID';
+          btn.classList.add(isIssue ? 'border-accentCoral' : 'border-accentCyan', 'ring-1', isIssue ? 'ring-accentCoral/40' : 'ring-accentCyan/40');
+        } else {
+          btn.classList.add('border-borderPaper');
+        }
+      });
+
+      const headerEl = document.getElementById('sd-header');
+      const docsEl = document.getElementById('sd-docs');
+      const findingEl = document.getElementById('sd-finding');
+      if (headerEl && docsEl && findingEl) {
+        headerEl.textContent = `${trx.id} // ${trx.customer} (${trx.date})`;
+        headerEl.className = trx.status === 'VALID' ? 'text-accentSage font-bold' : 'text-accentCoral font-bold';
+        docsEl.textContent = trx.docs;
+        findingEl.textContent = trx.finding;
+      }
+    };
+
+    window.setCutoffTerm = function(term) {
+      playPaperSound('gear');
+      const truck = document.getElementById('cutoff-truck');
+      const verdict = document.getElementById('cutoff-verdict');
+      if (!truck || !verdict) return;
+
+      if (term === 'dest') {
+        truck.setAttribute('transform', 'translate(245, 78)');
+        verdict.className = 'text-xs font-mono text-accentCoral bg-accentCoral/10 border border-accentCoral/30 rounded-lg px-3 py-2';
+        verdict.textContent = 'STATUS: Tunda Pengakuan Pendapatan → Koreksi AJE (-Rp610.000.000).';
+      } else {
+        truck.setAttribute('transform', 'translate(55, 78)');
+        verdict.className = 'text-xs font-mono text-accentSage bg-accentSage/10 border border-accentSage/30 rounded-lg px-3 py-2';
+        verdict.textContent = 'STATUS: Sah Diakui FY 2023 (Kendali berpindah saat serah kurir 31 Des).';
+      }
+    };
+
+    window.toggleCalibrationMode = function() {
+      isAuditedMode = !isAuditedMode;
+      playPaperSound('gear');
+
+      const btn = document.getElementById('btn-calibrate-gear');
+      const statusEl = document.getElementById('telemetry-status');
+      const salesEl = document.getElementById('readout-sales');
+      const arEl = document.getElementById('readout-ar');
+      const netSalesEl = document.getElementById('readout-netsales');
+
+      if (isAuditedMode) {
+        if (btn) {
+          btn.textContent = 'MODE: AUDITED';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-accentSage/20 border border-accentSage/50 text-accentSage font-mono text-[11px] font-bold hover:bg-accentSage/30 transition';
+        }
+        statusEl.textContent = 'TERKALIBRASI (AUDITED)';
+        statusEl.className = 'text-accentSage font-semibold';
+        salesEl.innerHTML = '<bdi dir="ltr">Rp184.390.000.000</bdi>';
+        salesEl.className = 'text-accentSage font-bold text-xs sm:text-[13px] mt-0.5';
+        arEl.innerHTML = '<bdi dir="ltr">Rp27.770.000.000</bdi>';
+        arEl.className = 'text-accentSage font-bold text-xs sm:text-[13px] mt-0.5';
+        netSalesEl.innerHTML = '<bdi dir="ltr">Rp181.970.000.000</bdi>';
+      } else {
+        if (btn) {
+          btn.textContent = 'MODE: UNADJUSTED';
+          btn.className = 'px-2.5 py-1 rounded-lg bg-accentCoral/20 border border-accentCoral/50 text-accentCoral font-mono text-[11px] font-bold hover:bg-accentCoral/30 transition';
+        }
+        statusEl.textContent = 'SEBELUM AJE (PER BOOK)';
+        statusEl.className = 'text-accentCoral font-semibold';
+        salesEl.innerHTML = '<bdi dir="ltr">Rp185.000.000.000</bdi>';
+        salesEl.className = 'text-accentAmber font-bold text-xs sm:text-[13px] mt-0.5';
+        arEl.innerHTML = '<bdi dir="ltr">Rp28.500.000.000</bdi>';
+        arEl.className = 'text-accentAmber font-bold text-xs sm:text-[13px] mt-0.5';
+        netSalesEl.innerHTML = '<bdi dir="ltr">Rp182.580.000.000</bdi>';
+      }
+    };
+
+    // =========================================================================
+    // 6. EVENT LISTENERS (TABS, PAGE BUTTONS, 3D TILT, SOUND)
+    // =========================================================================
+    document.querySelectorAll('.chap-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = parseInt(btn.getAttribute('data-chap'), 10);
+        if (target !== currentChapterIndex) {
+          renderChapter(target, target > currentChapterIndex ? 'next' : 'prev');
+        }
+      });
+    });
+
+    document.getElementById('btn-prev-page').addEventListener('click', () => {
+      if (currentChapterIndex > 0) {
+        renderChapter(currentChapterIndex - 1, 'prev');
+      }
+    });
+
+    document.getElementById('btn-next-page').addEventListener('click', () => {
+      if (currentChapterIndex < chapters.length - 1) {
+        renderChapter(currentChapterIndex + 1, 'next');
+      }
+    });
+
+    // Keyboard Arrow Navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' && currentChapterIndex < chapters.length - 1) {
+        renderChapter(currentChapterIndex + 1, 'next');
+      } else if (e.key === 'ArrowLeft' && currentChapterIndex > 0) {
+        renderChapter(currentChapterIndex - 1, 'prev');
+      }
+    });
+
+    // 3D Isometric Perspective Tilt Toggle
+    const bookAssembly = document.getElementById('book-assembly');
+    const tiltLabel = document.getElementById('tilt-label');
+    document.getElementById('btn-tilt-mode').addEventListener('click', () => {
+      isTilted3D = !isTilted3D;
+      playPaperSound('flap');
+      if (isTilted3D) {
+        bookAssembly.style.transform = 'rotateX(11deg) rotateY(-3deg) scale(0.98)';
+        tiltLabel.textContent = '3D: MIRING';
+      } else {
+        bookAssembly.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        tiltLabel.textContent = '3D: DATAR';
+      }
+    });
+
+    // Sound Toggle
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) playPaperSound('flap');
+    });
+
+    // Initial Render (Start at Chapter 2)
+    renderChapter(1);
+  </script>
+</body>
+</html>

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anatomi Interaktif Penguji Audit — Siklus Penjualan PT NDU</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgBase: '#090e10',
+            surface: '#111a1e',
+            surfaceElevated: '#162227',
+            borderSubtle: '#23343c',
+            borderStrong: '#38515c',
+            primary: '#63c7d6',
+            tertiary: '#87d69b',
+            warning: '#e8b954',
+            error: '#f27474',
+            textMain: '#edf3f5',
+            textMuted: '#89a1ab',
+          },
+          fontFamily: {
+            headline: ['"Instrument Sans"', 'sans-serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #090e10;
+      color: #edf3f5;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Blueprint Grid Background */
+    .blueprint-bg {
+      background-color: #070b0d;
+      background-image: 
+        linear-gradient(to right, rgba(99, 199, 214, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 199, 214, 0.05) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, rgba(99, 199, 214, 0.08) 0%, transparent 65%);
+      background-size: 24px 24px, 24px 24px, 100% 100%;
+    }
+
+    /* Interactive Hotspot Pulse */
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      70% { transform: scale(1.75); opacity: 0; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+    .hotspot-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* Exploded View & Mechanical Transitions */
+    .mech-part {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease, opacity 0.3s ease;
+      cursor: pointer;
+    }
+    .mech-part:hover {
+      filter: brightness(1.18) drop-shadow(0 0 8px rgba(99, 199, 214, 0.35));
+    }
+    .mech-part.active-part {
+      filter: brightness(1.25) drop-shadow(0 0 12px rgba(99, 199, 214, 0.6));
+    }
+
+    /* Guillotine Blade Motion */
+    #guillotine-blade-assembly {
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Laser Scan Beam */
+    @keyframes scanPulse {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 0.85; }
+    }
+    .laser-beam {
+      animation: scanPulse 1.6s ease-in-out infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0c1214; }
+    ::-webkit-scrollbar-thumb { background: #293c45; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e5966; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-3 sm:p-6 selection:bg-primary/30 selection:text-primary">
+
+  <!-- Main Container Card -->
+  <main class="w-full max-w-7xl bg-surface border border-borderStrong rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    
+    <!-- Top Header Plate -->
+    <header class="px-4 sm:px-6 py-4 bg-surfaceElevated border-b border-borderSubtle flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-3 h-3 rounded-full bg-primary shadow-[0_0_10px_#63c7d6] animate-pulse"></div>
+        <div>
+          <div class="font-mono text-xs tracking-wider text-primary uppercase font-semibold">
+            FIG 01 // AUDIT TEST RIG & CALIBRATOR APPARATUS
+          </div>
+          <h1 class="font-headline text-lg sm:text-xl font-bold text-textMain tracking-tight">
+            Anatomi Mesin Kalibrasi & Pengujian Siklus Penjualan — PT NDU
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <span class="px-2.5 py-1 rounded-md bg-bgBase border border-borderSubtle font-mono text-xs text-textMuted">
+          PERIODE: <strong class="text-textMain">FY 2023 (31 DES 2023)</strong>
+        </span>
+        <span id="system-status-badge" class="px-2.5 py-1 rounded-md bg-tertiary/10 border border-tertiary/40 font-mono text-xs text-tertiary font-medium flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+          <span>MODE: KALIBRASI AKTIF</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Control Toolbar -->
+    <div class="px-4 sm:px-6 py-3 bg-[#0d1417] border-b border-borderSubtle flex flex-wrap items-center justify-between gap-3">
+      <!-- Primary Simulation Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-run-cycle" class="px-3.5 py-2 rounded-lg bg-primary text-bgBase font-mono text-xs font-bold tracking-wide hover:bg-[#7ad6e4] active:scale-[0.98] transition flex items-center gap-2 shadow-[0_0_15px_rgba(99,199,214,0.25)]">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <span>UJI SAMPEL TRANSAKSI</span>
+        </button>
+
+        <button id="btn-cutoff-drop" class="px-3.5 py-2 rounded-lg bg-error/15 text-error border border-error/40 font-mono text-xs font-semibold hover:bg-error/25 active:scale-[0.98] transition flex items-center gap-2">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 12h14"/></svg>
+          <span>PICU PISAH BATAS (CUT-OFF)</span>
+        </button>
+
+        <button id="btn-explode" class="px-3.5 py-2 rounded-lg bg-surfaceElevated text-textMain border border-borderStrong font-mono text-xs font-medium hover:border-primary/60 hover:text-primary active:scale-[0.98] transition flex items-center gap-2">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+          <span id="explode-label">TAMPILAN TERURAI (EXPLODED)</span>
+        </button>
+      </div>
+
+      <!-- View & Speed Toggles -->
+      <div class="flex items-center gap-3 font-mono text-xs">
+        <label class="flex items-center gap-2 cursor-pointer text-textMuted hover:text-textMain select-none">
+          <input type="checkbox" id="toggle-xray" class="accent-primary rounded cursor-pointer">
+          <span>MODE X-RAY</span>
+        </label>
+        <div class="h-4 w-[1px] bg-borderSubtle"></div>
+        <button id="btn-reset" class="text-textMuted hover:text-primary transition underline underline-offset-4">
+          Reset Awal
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Interactive Workspace: Isometric SVG Stage + Inspector Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-12">
+      
+      <!-- Left/Center: Interactive Isometric Blueprint Canvas (8 cols) -->
+      <div class="lg:col-span-8 relative blueprint-bg border-b lg:border-b-0 lg:border-r border-borderSubtle flex flex-col justify-between overflow-hidden">
+        
+        <!-- Top Overlay Hint -->
+        <div class="absolute top-3 left-3 right-3 z-10 flex flex-wrap justify-between items-start pointer-events-none gap-2">
+          <div class="bg-bgBase/85 backdrop-blur-md border border-borderSubtle px-3 py-1.5 rounded-lg font-mono text-[11px] text-textMuted">
+            💡 Klik komponen mesin atau titik sensor (<span class="text-primary font-bold">01–06</span>) untuk membedah prosedur audit.
+          </div>
+          <div id="live-packet-indicator" class="hidden bg-surfaceElevated/95 border border-primary/50 px-3 py-1.5 rounded-lg font-mono text-[11px] text-primary shadow-lg">
+            MEMINDAI: <span id="packet-code" class="font-bold text-white">INV-2023-8841</span>
+          </div>
+        </div>
+
+        <!-- SVG Isometric Rig -->
+        <div class="w-full h-full flex items-center justify-center p-2 sm:p-4 pt-12 sm:pt-10">
+          <svg id="audit-rig-svg" viewBox="0 0 960 560" class="w-full h-auto max-h-[540px] select-none">
+            <defs>
+              <!-- Gradients for Metallic & Glass Surfaces -->
+              <linearGradient id="metalTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#263740"/>
+                <stop offset="100%" stop-color="#172228"/>
+              </linearGradient>
+              <linearGradient id="metalLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#18242a"/>
+                <stop offset="100%" stop-color="#0f171b"/>
+              </linearGradient>
+              <linearGradient id="metalRight" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#121b20"/>
+                <stop offset="100%" stop-color="#0a1013"/>
+              </linearGradient>
+              <linearGradient id="chamberGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#63c7d6" stop-opacity="0.24"/>
+                <stop offset="50%" stop-color="#63c7d6" stop-opacity="0.06"/>
+                <stop offset="100%" stop-color="#87d69b" stop-opacity="0.22"/>
+              </linearGradient>
+              <linearGradient id="laserGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#63c7d6" stop-opacity="0.75"/>
+                <stop offset="100%" stop-color="#63c7d6" stop-opacity="0.0"/>
+              </linearGradient>
+              <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff8e8e"/>
+                <stop offset="50%" stop-color="#f27474"/>
+                <stop offset="100%" stop-color="#b84444"/>
+              </linearGradient>
+              <filter id="glowCyan" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Isometric Floor Coordinate Grid -->
+            <g id="iso-floor-grid" opacity="0.35">
+              <polygon points="480,195 850,380 480,565 110,380" fill="none" stroke="#293d47" stroke-width="1" stroke-dasharray="4 4"/>
+              <line x1="295" y1="287.5" x2="665" y2="472.5" stroke="#22333b" stroke-width="1"/>
+              <line x1="665" y1="287.5" x2="295" y2="472.5" stroke="#22333b" stroke-width="1"/>
+              <line x1="202" y1="334" x2="572" y2="519" stroke="#1b2930" stroke-width="1"/>
+              <line x1="387" y1="241" x2="757" y2="426" stroke="#1b2930" stroke-width="1"/>
+            </g>
+
+            <!-- COMPONENT 01: Cast-Iron Baseplate & Vibration Dampers -->
+            <g id="part-baseplate" class="mech-part" data-part="baseplate">
+              <!-- Rubber Damper Feet -->
+              <ellipse cx="180" cy="402" rx="16" ry="9" fill="#090d0f" stroke="#38515c" stroke-width="1.5"/>
+              <ellipse cx="480" cy="548" rx="18" ry="10" fill="#090d0f" stroke="#38515c" stroke-width="1.5"/>
+              <ellipse cx="780" cy="402" rx="16" ry="9" fill="#090d0f" stroke="#38515c" stroke-width="1.5"/>
+              
+              <!-- Main Base Slab -->
+              <polygon points="180,380 480,230 780,380 480,530" fill="url(#metalTop)" stroke="#38515c" stroke-width="1.5"/>
+              <polygon points="180,380 480,530 480,546 180,396" fill="url(#metalLeft)" stroke="#2c4049" stroke-width="1"/>
+              <polygon points="780,380 480,530 480,546 780,396" fill="url(#metalRight)" stroke="#24353d" stroke-width="1"/>
+              
+              <!-- Engraved Ruler Scale along Front-Left Edge -->
+              <g stroke="#63c7d6" stroke-width="1" opacity="0.6">
+                <line x1="230" y1="405" x2="238" y2="401"/>
+                <line x1="270" y1="425" x2="282" y2="419"/>
+                <line x1="310" y1="445" x2="318" y2="441"/>
+                <line x1="350" y1="465" x2="362" y2="459"/>
+                <line x1="390" y1="485" x2="398" y2="481"/>
+                <line x1="430" y1="505" x2="442" y2="499"/>
+              </g>
+              <text x="235" y="423" fill="#5d7882" font-family="Geist Mono" font-size="9" transform="rotate(26.5 235,423)">CHASSIS // CAST-IRON SUBSTRATE</text>
+            </g>
+
+            <!-- COMPONENT 02: Isometric Steel Guide Rails & Conveyor Track -->
+            <g id="part-conveyor" class="mech-part" data-part="conveyor">
+              <!-- Conveyor Bed Track (Isometric Diagonal: Top-Left (240,320) to Bottom-Right (720,440) -> True Iso angle ~26.5 deg: (250,295) to (690,515)) -->
+              <!-- Let's align track along true isometric axis: dx = +420, dy = +210 -->
+              <!-- Track Centerline: (250, 290) -> (670, 500) -->
+              <polygon points="225,302 275,277 695,487 645,512" fill="#10181c" stroke="#2f454f" stroke-width="1.2"/>
+              
+              <!-- Rollers along the track -->
+              <g id="conveyor-rollers" stroke="#4d6875" stroke-width="2">
+                <line x1="255" y1="312" x2="295" y2="292"/>
+                <line x1="295" y1="332" x2="335" y2="312"/>
+                <line x1="335" y1="352" x2="375" y2="332"/>
+                <line x1="375" y1="372" x2="415" y2="352"/>
+                <line x1="515" y1="442" x2="555" y2="422"/>
+                <line x1="555" y1="462" x2="595" y2="442"/>
+                <line x1="595" y1="482" x2="635" y2="462"/>
+                <line x1="635" y1="502" x2="675" y2="482"/>
+              </g>
+
+              <!-- Outer Steel Guide Rails -->
+              <line x1="225" y1="300" x2="645" y2="510" stroke="#8ea5b0" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="275" y1="275" x2="695" y2="485" stroke="#63c7d6" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+
+            <!-- COMPONENT 03: Input Hopper (Dokumen Sumber: SO, SJ, Faktur) -->
+            <g id="part-hopper" class="mech-part" data-part="hopper">
+              <!-- Isometric Feeder Box at (235, 275) -->
+              <polygon points="195,265 255,235 305,260 245,290" fill="#213138" stroke="#63c7d6" stroke-width="1.4"/>
+              <polygon points="195,265 245,290 245,325 195,300" fill="#152024" stroke="#38515c" stroke-width="1.2"/>
+              <polygon points="305,260 245,290 245,325 305,295" fill="#10181c" stroke="#38515c" stroke-width="1.2"/>
+              <!-- Stacked Voucher Documents inside Hopper -->
+              <polygon points="212,262 252,242 288,260 248,280" fill="#edf3f5" opacity="0.9"/>
+              <polygon points="212,257 252,237 288,255 248,275" fill="#63c7d6" opacity="0.85"/>
+              <text x="190" y="225" fill="#63c7d6" font-family="Geist Mono" font-size="10" font-weight="600">INFEED: SO + SJ + INV</text>
+            </g>
+
+            <!-- ANIMATED TRANSACTION PACKET (Travels along conveyor) -->
+            <g id="transaction-packet" transform="translate(260, 292)">
+              <!-- Packet Base -->
+              <polygon points="-16,0 0,-8 18,1 2,9" fill="#63c7d6" stroke="#ffffff" stroke-width="1"/>
+              <polygon points="-16,0 2,9 2,14 -16,5" fill="#3a8b99"/>
+              <polygon points="18,1 2,9 2,14 18,6" fill="#26616b"/>
+              <!-- Mini Doc Layer -->
+              <polygon points="-11,-3 0,-9 12,-3 1,3" fill="#edf3f5"/>
+            </g>
+
+            <!-- COMPONENT 04: Optical Vouching & Three-Way Match Chamber -->
+            <g id="part-chamber" class="mech-part" data-part="chamber">
+              <!-- Chamber Base Pedestal -->
+              <polygon points="330,335 410,295 475,327.5 395,367.5" fill="#1a272e" stroke="#63c7d6" stroke-width="1.5"/>
+              
+              <!-- Scanner Laser Curtain (Inside Chamber) -->
+              <polygon id="scanner-beam" class="laser-beam" points="355,250 435,210 435,310 355,350" fill="url(#laserGrad)"/>
+              <line x1="355" y1="330" x2="435" y2="290" stroke="#63c7d6" stroke-width="2" filter="url(#glowCyan)"/>
+
+              <!-- Glass Enclosure Hood -->
+              <polygon points="330,245 410,205 475,237.5 395,277.5" fill="#233740" stroke="#63c7d6" stroke-width="1.5"/>
+              <polygon points="330,245 395,277.5 395,367.5 330,335" fill="url(#chamberGlass)" stroke="#63c7d6" stroke-width="1.2"/>
+              <polygon points="475,237.5 395,277.5 395,367.5 475,327.5" fill="url(#chamberGlass)" stroke="#63c7d6" stroke-width="1.2"/>
+              
+              <!-- Top Sensor Array & Optical Lens -->
+              <ellipse cx="402" cy="240" rx="18" ry="9" fill="#0f171b" stroke="#87d69b" stroke-width="1.5"/>
+              <circle cx="402" cy="240" r="4" fill="#87d69b"/>
+            </g>
+
+            <!-- COMPONENT 05: Chronometric Cutoff Guillotine (Pisah Batas 31 Des) -->
+            <g id="part-guillotine" class="mech-part" data-part="guillotine">
+              <!-- Left & Right Vertical Gantry Pillars -->
+              <!-- Left Pillar at (465, 395) -->
+              <polygon points="458,245 470,239 470,395 458,401" fill="#2c3e47" stroke="#63c7d6" stroke-width="1.2"/>
+              <polygon points="470,239 480,244 480,400 470,395" fill="#1b272d" stroke="#38515c" stroke-width="1"/>
+              
+              <!-- Right Pillar at (535, 360) -->
+              <polygon points="528,210 540,204 540,360 528,366" fill="#2c3e47" stroke="#63c7d6" stroke-width="1.2"/>
+              <polygon points="540,204 550,209 550,365 540,360" fill="#1b272d" stroke="#38515c" stroke-width="1"/>
+
+              <!-- Top Crossbar Bridge & Chronometer Dial -->
+              <polygon points="455,240 540,197.5 552,203.5 467,246" fill="#24343c" stroke="#63c7d6" stroke-width="1.5"/>
+              <polygon points="467,246 552,203.5 552,222 467,264.5" fill="#172227" stroke="#38515c" stroke-width="1.2"/>
+              
+              <!-- Digital Cutoff Timestamp Plate -->
+              <g transform="translate(485, 222) skewY(-26.5)">
+                <rect x="0" y="0" width="46" height="14" rx="2" fill="#090e10" stroke="#f27474" stroke-width="1"/>
+                <text x="4" y="10" fill="#f27474" font-family="Geist Mono" font-size="8" font-weight="bold">31/12 23:59</text>
+              </g>
+
+              <!-- Moving Blade Assembly -->
+              <g id="guillotine-blade-assembly" transform="translate(0, 0)">
+                <!-- Blade Carrier Bar -->
+                <polygon points="470,265 538,231 538,243 470,277" fill="#3b4f59" stroke="#8ea5b0" stroke-width="1"/>
+                <!-- Crimson Laser/Steel Angled Shear Blade -->
+                <polygon points="472,276 536,244 536,266 504,294 472,290" fill="url(#bladeGrad)" stroke="#ffb3b3" stroke-width="1"/>
+              </g>
+            </g>
+
+            <!-- COMPONENT 06: AJE Calibration Console & Dual Output Diverter -->
+            <g id="part-calibrator" class="mech-part" data-part="calibrator">
+              <!-- Calibrator Control Unit on Right-Rear Deck -->
+              <polygon points="585,295 665,255 735,290 655,330" fill="#1e2c33" stroke="#87d69b" stroke-width="1.5"/>
+              <polygon points="585,295 655,330 655,385 585,350" fill="#141e23" stroke="#38515c" stroke-width="1.2"/>
+              <polygon points="735,290 655,330 655,385 735,345" fill="#0f171b" stroke="#38515c" stroke-width="1.2"/>
+
+              <!-- Slanted Telemetry Screen -->
+              <polygon points="602,292 662,262 715,288.5 655,318.5" fill="#080d0f" stroke="#87d69b" stroke-width="1.2"/>
+              <!-- Mini Sine/Bar Calibration Graphics on Screen -->
+              <polyline points="622,294 636,282 650,291 668,274 685,283" fill="none" stroke="#87d69b" stroke-width="2"/>
+              <circle cx="668" cy="274" r="3" fill="#e8b954"/>
+
+              <!-- Output Bins at Track End -->
+              <!-- Valid Bin (Green) -->
+              <polygon points="645,512 695,487 735,507 685,532" fill="#13261b" stroke="#87d69b" stroke-width="1.5"/>
+              <text x="676" y="544" fill="#87d69b" font-family="Geist Mono" font-size="9" font-weight="bold">VALID FY23</text>
+
+              <!-- Deferred/AJE Bin (Red) -->
+              <polygon points="575,522 615,502 645,517 605,537" fill="#2b1416" stroke="#f27474" stroke-width="1.5"/>
+              <text x="545" y="550" fill="#f27474" font-family="Geist Mono" font-size="9" font-weight="bold">AJE / CUTOFF</text>
+            </g>
+
+            <!-- INTERACTIVE NUMBERED HOTSPOTS (01 - 06) -->
+            <g id="hotspots-layer">
+              <!-- Hotspot 01: Baseplate -->
+              <g class="hotspot-btn cursor-pointer" data-part="baseplate" transform="translate(275, 455)">
+                <circle r="14" fill="#63c7d6" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#63c7d6" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#63c7d6" font-family="Geist Mono" font-size="10" font-weight="bold">01</text>
+              </g>
+
+              <!-- Hotspot 02: Conveyor -->
+              <g class="hotspot-btn cursor-pointer" data-part="conveyor" transform="translate(320, 345)">
+                <circle r="14" fill="#63c7d6" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#63c7d6" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#63c7d6" font-family="Geist Mono" font-size="10" font-weight="bold">02</text>
+              </g>
+
+              <!-- Hotspot 03: Infeed Hopper -->
+              <g class="hotspot-btn cursor-pointer" data-part="hopper" transform="translate(245, 255)">
+                <circle r="14" fill="#63c7d6" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#63c7d6" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#63c7d6" font-family="Geist Mono" font-size="10" font-weight="bold">03</text>
+              </g>
+
+              <!-- Hotspot 04: Optical Match Chamber -->
+              <g class="hotspot-btn cursor-pointer" data-part="chamber" transform="translate(402, 215)">
+                <circle r="14" fill="#87d69b" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#87d69b" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#87d69b" font-family="Geist Mono" font-size="10" font-weight="bold">04</text>
+              </g>
+
+              <!-- Hotspot 05: Cutoff Guillotine -->
+              <g class="hotspot-btn cursor-pointer" data-part="guillotine" transform="translate(505, 195)">
+                <circle r="14" fill="#f27474" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#f27474" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#f27474" font-family="Geist Mono" font-size="10" font-weight="bold">05</text>
+              </g>
+
+              <!-- Hotspot 06: AJE Calibrator -->
+              <g class="hotspot-btn cursor-pointer" data-part="calibrator" transform="translate(665, 245)">
+                <circle r="14" fill="#e8b954" opacity="0.25" class="hotspot-ring"/>
+                <circle r="11" fill="#090e10" stroke="#e8b954" stroke-width="2"/>
+                <text y="3.5" text-anchor="middle" fill="#e8b954" font-family="Geist Mono" font-size="10" font-weight="bold">06</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bottom Legend Bar inside Canvas -->
+        <div class="px-4 py-2.5 bg-bgBase/80 border-t border-borderSubtle flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-textMuted">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-primary"></span> Alur Dokumen (Vouching)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-tertiary"></span> Lolos Uji Asersi</span>
+            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-error"></span> Koreksi Pisah Batas (AJE)</span>
+          </div>
+          <div>PROYEKSI: ISOMETRIK 30° // SKALA 1:25</div>
+        </div>
+      </div>
+
+      <!-- Right: Component Anatomy Inspector & AJE Simulator (4 cols) -->
+      <aside class="lg:col-span-4 bg-surface p-4 sm:p-5 flex flex-col justify-between gap-5">
+        
+        <!-- Component Inspector Card -->
+        <div>
+          <div class="flex items-center justify-between border-b border-borderSubtle pb-2.5 mb-3">
+            <span class="font-mono text-xs uppercase tracking-wider text-primary font-semibold">
+              INSPEKTOR ANATOMI KOMPONEN
+            </span>
+            <span id="inspector-code" class="px-2 py-0.5 rounded bg-primary/15 text-primary font-mono text-xs font-bold">
+              UNIT 04
+            </span>
+          </div>
+
+          <h2 id="inspector-title" class="font-headline text-lg font-bold text-textMain mb-1.5">
+            Optical Three-Way Match Chamber
+          </h2>
+          <p id="inspector-subtitle" class="font-mono text-xs text-tertiary mb-3">
+            Asersi Audit: Occurrence & Accuracy (Keterjadian & Akurasi)
+          </p>
+
+          <p id="inspector-desc" class="text-sm text-textMuted leading-relaxed mb-4">
+            Ruang pemindai laser optik yang memverifikasi kesesuaian tiga arah (Three-Way Matching) secara otomatis antara <strong class="text-textMain">Pesanan Penjualan (SO)</strong>, <strong class="text-textMain">Surat Jalan (SJ/BL)</strong> yang ditandatangani pelanggan, dan <strong class="text-textMain">Faktur Penjualan</strong> sebelum dicatat ke Buku Besar PT NDU.
+          </p>
+
+          <!-- Technical Specs / Audit Procedure Box -->
+          <div class="bg-bgBase border border-borderSubtle rounded-xl p-3.5 space-y-2.5">
+            <div class="font-mono text-[11px] text-textMuted uppercase tracking-wider">Parameter Pengujian PT NDU:</div>
+            <ul id="inspector-bullets" class="space-y-2 text-xs text-textMain">
+              <li class="flex items-start gap-2">
+                <span class="text-primary font-mono">▸</span>
+                <span>Memastikan barang benar-benar telah keluar gudang sebelum pengakuan pendapatan (PSAK 72).</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-primary font-mono">▸</span>
+                <span>Mendeteksi selisih kuantitas atau harga faktur vs daftar harga resmi.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Interactive Audit Adjustment (AJE) Simulator -->
+        <div class="bg-surfaceElevated border border-borderStrong rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-bold text-warning uppercase tracking-wide">
+              SIMULATOR KOREKSI AJE (FY23)
+            </span>
+            <span class="font-mono text-[11px] text-textMuted">PT NDU</span>
+          </div>
+
+          <p class="text-xs text-textMuted">
+            Aktifkan/nonaktifkan temuan audit untuk melihat dampak kalibrasi pada saldo Penjualan & Piutang Usaha:
+          </p>
+
+          <div class="space-y-2 pt-1">
+            <!-- Toggle Finding 1 -->
+            <label class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-bgBase border border-borderSubtle hover:border-error/50 cursor-pointer transition">
+              <div class="flex items-start gap-2.5">
+                <input type="checkbox" id="aje-cutoff" checked class="mt-0.5 accent-error cursor-pointer">
+                <div>
+                  <div class="text-xs font-semibold text-textMain">AJE #01 — Pisah Batas FOB Destination</div>
+                  <div class="text-[11px] text-textMuted">Barang tiba di gudang klien 3 Jan 2024</div>
+                </div>
+              </div>
+              <span class="font-mono text-xs text-error font-semibold whitespace-nowrap">-Rp610 Jt</span>
+            </label>
+
+            <!-- Toggle Finding 2 -->
+            <label class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-bgBase border border-borderSubtle hover:border-error/50 cursor-pointer transition">
+              <div class="flex items-start gap-2.5">
+                <input type="checkbox" id="aje-allowance" checked class="mt-0.5 accent-error cursor-pointer">
+                <div>
+                  <div class="text-xs font-semibold text-textMain">AJE #02 — Retur & Kredit Memo Tertunda</div>
+                  <div class="text-[11px] text-textMuted">Klaim barang rusak belum dijurnal</div>
+                </div>
+              </div>
+              <span class="font-mono text-xs text-error font-semibold whitespace-nowrap">-Rp120 Jt</span>
+            </label>
+          </div>
+
+          <!-- Live Audit Log Mini Console -->
+          <div id="audit-log-box" class="bg-[#06090b] border border-borderSubtle rounded-lg p-2.5 font-mono text-[11px] text-tertiary h-20 overflow-y-auto space-y-1">
+            <div>[SYS] Kalibrasi awal PT NDU siap.</div>
+            <div>[AJE] Koreksi aktif: Rp730.000.000 diterapkan.</div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+
+    <!-- Bottom Live Telemetry Readout Bar -->
+    <footer class="p-4 sm:px-6 bg-[#080d0f] border-t border-borderSubtle">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-mono">
+        
+        <div class="bg-surface border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-textMuted mb-1">UNADJ SALES (PER BOOK)</div>
+          <div id="val-unadj-sales" class="text-sm sm:text-base font-bold text-primary">Rp185.000.000.000</div>
+        </div>
+
+        <div class="bg-surface border border-tertiary/30 rounded-xl p-3">
+          <div class="text-[11px] text-textMuted mb-1">ADJ SALES (AUDITED)</div>
+          <div id="val-adj-sales" class="text-sm sm:text-base font-bold text-tertiary">Rp184.390.000.000</div>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-xl p-3">
+          <div class="text-[11px] text-textMuted mb-1">UNADJ AR (PIUTANG)</div>
+          <div id="val-unadj-ar" class="text-sm sm:text-base font-bold text-warning">Rp28.500.000.000</div>
+        </div>
+
+        <div class="bg-surface border border-tertiary/30 rounded-xl p-3">
+          <div class="text-[11px] text-textMuted mb-1">ADJ AR (AUDITED)</div>
+          <div id="val-adj-ar" class="text-sm sm:text-base font-bold text-tertiary">Rp27.770.000.000</div>
+        </div>
+
+        <div class="bg-surface border border-error/40 rounded-xl p-3">
+          <div class="text-[11px] text-textMuted mb-1">NET AJE CORRECTION</div>
+          <div id="val-net-aje" class="text-sm sm:text-base font-bold text-error">-Rp730.000.000</div>
+        </div>
+
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE ANATOMI KOMPONEN MESIN AUDIT PT NDU
+    // =========================================================================
+    const anatomyData = {
+      baseplate: {
+        code: 'UNIT 01',
+        title: 'Cast-Iron Baseplate & Vibration Dampers',
+        subtitle: 'Fondasi Pengendalian Internal (Internal Control Environment)',
+        desc: 'Landasan besi cor berat dengan peredam getaran yang menjaga presisi seluruh modul pengujian. Merepresentasikan lingkungan pengendalian internal PT NDU, pemisahan tugas (Segregation of Duties) antara fungsi penjualan, kredit, pengiriman, dan akuntansi.',
+        bullets: [
+          'Walkthrough & Uji Pengendalian (Test of Controls) atas otorisasi kredit pelanggan.',
+          'Memastikan tidak ada perangkapan fungsi antara pembuat faktur dan pemegang kas.'
+        ]
+      },
+      conveyor: {
+        code: 'UNIT 02',
+        title: 'Isometric Steel Guide Rails & Audit Trail Track',
+        subtitle: 'Asersi Audit: Completeness (Kelengkapan Pencatatan)',
+        desc: 'Rel pemandu baja presisi yang mengalirkan setiap transaksi dari dokumen sumber hingga buku besar. Menguji kesinambungan nomor urut tercetak (prenumbered sequence) pada Surat Jalan dan Faktur Penjualan.',
+        bullets: [
+          'Penelusuran (Tracing) dari dokumen pengiriman barang ke jurnal penjualan.',
+          'Mendeteksi celah nomor faktur yang hilang atau pengiriman yang belum ditagih (unbilled shipments).'
+        ]
+      },
+      hopper: {
+        code: 'UNIT 03',
+        title: 'Source Document Infeed Hopper',
+        subtitle: 'Input Bukti Audit: SO, Surat Jalan & Faktur',
+        desc: 'Corong pemasok paket dokumen transaksi siklus pendapatan PT NDU. Mengelompokkan Pesanan Penjualan (Sales Order), Bukti Pengiriman Barang (Delivery Order), dan Faktur Pajak sebelum masuk ke ruang pemindaian.',
+        bullets: [
+          'Validasi kelengkapan tanda tangan penerimaan barang oleh pelanggan.',
+          'Verifikasi syarat pengiriman (FOB Shipping Point vs FOB Destination).'
+        ]
+      },
+      chamber: {
+        code: 'UNIT 04',
+        title: 'Optical Three-Way Match Chamber',
+        subtitle: 'Asersi Audit: Occurrence & Accuracy (Keterjadian & Akurasi)',
+        desc: 'Ruang pemindai laser optik yang memverifikasi kesesuaian tiga arah (Three-Way Matching) secara otomatis antara Pesanan Penjualan (SO), Surat Jalan (SJ), dan Faktur Penjualan sebelum dicatat ke Buku Besar PT NDU.',
+        bullets: [
+          'Memastikan barang benar-benar telah keluar gudang sebelum pengakuan pendapatan (PSAK 72).',
+          'Mendeteksi selisih kuantitas atau harga faktur vs daftar harga resmi.'
+        ]
+      },
+      guillotine: {
+        code: 'UNIT 05',
+        title: 'Chronometric Cutoff Guillotine (31 Des 23:59)',
+        subtitle: 'Asersi Audit: Cutoff (Pisah Batas Periode Akuntansi)',
+        desc: 'Pisau pemotong kronometrik berpresisi tinggi yang memisahkan transaksi tahun buku 2023 dan 2024 tepat pada 31 Desember pukul 23:59 WIB. Mengidentifikasi pengiriman akhir tahun bersyarat FOB Destination yang belum berpindah kendali.',
+        bullets: [
+          'Memeriksa 5 pengiriman terakhir sebelum 31 Des 2023 dan 5 pengiriman pertama Jan 2024.',
+          'Menemukan faktur senilai Rp610.000.000 yang baru diterima pelanggan pada 3 Januari 2024.'
+        ]
+      },
+      calibrator: {
+        code: 'UNIT 06',
+        title: 'AJE Calibration Console & Dual Diverter',
+        subtitle: 'Asersi Audit: Valuation & Allocation (Penilaian & Alokasi)',
+        desc: 'Unit konsol kalibrasi akhir yang menyortir transaksi valid ke buku besar audited dan mengalihkan temuan salah saji ke penampung Jurnal Penyesuaian Audit (AJE), termasuk evaluasi Cadangan Kerugian Penurunan Nilai (CKPN) piutang.',
+        bullets: [
+          'Menghitung dampak bersih AJE terhadap Pendapatan Penjualan dan Piutang Usaha.',
+          'Mengevaluasi umur piutang (Aging Schedule) dan kecukupan penyisihan piutang tak tertagih.'
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE & DOM REFERENCES
+    // =========================================================================
+    let isExploded = false;
+    let isAnimatingPacket = false;
+
+    const inspectorCode = document.getElementById('inspector-code');
+    const inspectorTitle = document.getElementById('inspector-title');
+    const inspectorSubtitle = document.getElementById('inspector-subtitle');
+    const inspectorDesc = document.getElementById('inspector-desc');
+    const inspectorBullets = document.getElementById('inspector-bullets');
+    const auditLogBox = document.getElementById('audit-log-box');
+
+    // =========================================================================
+    // 3. HELPER LOGGING & FORMAT RUPIAH
+    // =========================================================================
+    function addAuditLog(message, type = 'info') {
+      const line = document.createElement('div');
+      const colorClass = type === 'error' ? 'text-error' : type === 'warn' ? 'text-warning' : 'text-tertiary';
+      line.className = colorClass;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+      line.textContent = `[${timeStr}] ${message}`;
+      auditLogBox.appendChild(line);
+      auditLogBox.scrollTop = auditLogBox.scrollHeight;
+    }
+
+    function formatRupiah(num) {
+      const sign = num < 0 ? '-' : '';
+      const absVal = Math.abs(num);
+      return sign + 'Rp' + absVal.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // =========================================================================
+    // 4. UPDATE INSPECTOR PANEL WHEN PART CLICKED
+    // =========================================================================
+    function selectComponent(partKey) {
+      const data = anatomyData[partKey];
+      if (!data) return;
+
+      // Highlight SVG part
+      document.querySelectorAll('.mech-part').forEach(el => el.classList.remove('active-part'));
+      const targetPart = document.getElementById(`part-${partKey}`);
+      if (targetPart) targetPart.classList.add('active-part');
+
+      // Populate text
+      inspectorCode.textContent = data.code;
+      inspectorTitle.textContent = data.title;
+      inspectorSubtitle.textContent = data.subtitle;
+      inspectorDesc.textContent = data.desc;
+
+      inspectorBullets.innerHTML = data.bullets.map(b => `
+        <li class="flex items-start gap-2">
+          <span class="text-primary font-mono">▸</span>
+          <span>${b}</span>
+        </li>
+      `).join('');
+
+      addAuditLog(`Inspeksi modul ${data.code}: ${data.title}`);
+    }
+
+    // Attach click events to both SVG parts and Hotspot badges
+    document.querySelectorAll('[data-part]').forEach(el => {
+      el.addEventListener('click', () => {
+        const partKey = el.getAttribute('data-part');
+        selectComponent(partKey);
+      });
+    });
+
+    // =========================================================================
+    // 5. EXPLODED VIEW & X-RAY TOGGLES
+    // =========================================================================
+    const btnExplode = document.getElementById('btn-explode');
+    const explodeLabel = document.getElementById('explode-label');
+
+    btnExplode.addEventListener('click', () => {
+      isExploded = !isExploded;
+      
+      const offsets = {
+        'part-baseplate': isExploded ? 'translate(0px, 28px)' : 'translate(0px, 0px)',
+        'part-conveyor': isExploded ? 'translate(0px, 8px)' : 'translate(0px, 0px)',
+        'part-hopper': isExploded ? 'translate(-28px, -24px)' : 'translate(0px, 0px)',
+        'part-chamber': isExploded ? 'translate(0px, -42px)' : 'translate(0px, 0px)',
+        'part-guillotine': isExploded ? 'translate(14px, -55px)' : 'translate(0px, 0px)',
+        'part-calibrator': isExploded ? 'translate(32px, -26px)' : 'translate(0px, 0px)',
+      };
+
+      Object.entries(offsets).forEach(([id, transformVal]) => {
+        const el = document.getElementById(id);
+        if (el) el.style.transform = transformVal;
+      });
+
+      explodeLabel.textContent = isExploded ? 'RAKIP KEMBALI (ASSEMBLE)' : 'TAMPILAN TERURAI (EXPLODED)';
+      btnExplode.classList.toggle('border-primary', isExploded);
+      btnExplode.classList.toggle('text-primary', isExploded);
+      addAuditLog(isExploded ? 'Susunan mesin diurai (Exploded View).' : 'Susunan mesin dirakit kembali.');
+    });
+
+    // X-Ray Transparency Mode
+    document.getElementById('toggle-xray').addEventListener('change', (e) => {
+      const xray = e.target.checked;
+      document.querySelectorAll('.mech-part').forEach(part => {
+        part.style.opacity = xray ? '0.68' : '1';
+      });
+      document.getElementById('part-conveyor').style.opacity = '1';
+      addAuditLog(xray ? 'Mode X-Ray diaktifkan: jalur internal terlihat.' : 'Mode X-Ray dinonaktifkan.');
+    });
+
+    // =========================================================================
+    // 6. GUILLOTINE CUTOFF ACTION
+    // =========================================================================
+    function triggerGuillotineDrop() {
+      const blade = document.getElementById('guillotine-blade-assembly');
+      blade.style.transform = 'translate(0px, 56px)';
+      selectComponent('guillotine');
+      addAuditLog('CUTOFF TRIGGERED: Memisahkan pengiriman > 31 Des 2023!', 'error');
+
+      setTimeout(() => {
+        blade.style.transform = 'translate(0px, 0px)';
+      }, 950);
+    }
+
+    document.getElementById('btn-cutoff-drop').addEventListener('click', triggerGuillotineDrop);
+
+    // =========================================================================
+    // 7. ANIMATED TRANSACTION VOUCHING CYCLE
+    // =========================================================================
+    const packetEl = document.getElementById('transaction-packet');
+    const indicatorBox = document.getElementById('live-packet-indicator');
+    const packetCodeText = document.getElementById('packet-code');
+
+    const sampleDocs = [
+      { id: 'INV-2023-8841', valid: true, desc: 'SO + SJ Valid (28 Des 2023)' },
+      { id: 'INV-2023-8899', valid: false, desc: 'FOB Dest. tiba 3 Jan 2024 (Cutoff!)' },
+      { id: 'INV-2023-8854', valid: true, desc: 'SO + SJ Valid (29 Des 2023)' }
+    ];
+    let sampleIdx = 0;
+
+    document.getElementById('btn-run-cycle').addEventListener('click', () => {
+      if (isAnimatingPacket) return;
+      isAnimatingPacket = true;
+
+      const currentSample = sampleDocs[sampleIdx % sampleDocs.length];
+      sampleIdx++;
+
+      indicatorBox.classList.remove('hidden');
+      packetCodeText.textContent = currentSample.id;
+      addAuditLog(`Memulai uji vouching: ${currentSample.id} (${currentSample.desc})`);
+
+      // Start at Hopper (260, 292) -> Chamber (402, 363) -> Guillotine (505, 414.5) -> End Bin
+      const startX = 260, startY = 292;
+      const chamberX = 402, chamberY = 363;
+      const cutoffX = 505, cutoffY = 414.5;
+      const endX = currentSample.valid ? 685 : 605;
+      const endY = currentSample.valid ? 505 : 518;
+
+      let startTime = null;
+      const duration = 2600;
+      let bladeTriggered = false;
+
+      function animateStep(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const progress = Math.min((timestamp - startTime) / duration, 1);
+
+        let curX, curY;
+        if (progress < 0.35) {
+          // Stage 1: Hopper to Optical Chamber
+          const t = progress / 0.35;
+          curX = startX + (chamberX - startX) * t;
+          curY = startY + (chamberY - startY) * t;
+        } else if (progress < 0.65) {
+          // Stage 2: Optical Chamber to Cutoff Gate
+          const t = (progress - 0.35) / 0.30;
+          curX = chamberX + (cutoffX - chamberX) * t;
+          curY = chamberY + (cutoffY - chamberY) * t;
+        } else {
+          // Stage 3: Cutoff Gate to Diverter Output Bin
+          if (!currentSample.valid && !bladeTriggered) {
+            bladeTriggered = true;
+            const blade = document.getElementById('guillotine-blade-assembly');
+            blade.style.transform = 'translate(0px, 56px)';
+            addAuditLog(`PELANGGARAN CUTOFF pada ${currentSample.id}! Dialihkan ke AJE.`, 'error');
+            setTimeout(() => { blade.style.transform = 'translate(0px, 0px)'; }, 750);
+          }
+          const t = (progress - 0.65) / 0.35;
+          curX = cutoffX + (endX - cutoffX) * t;
+          curY = cutoffY + (endY - cutoffY) * t;
+        }
+
+        packetEl.setAttribute('transform', `translate(${curX.toFixed(1)}, ${curY.toFixed(1)})`);
+
+        if (progress < 1) {
+          requestAnimationFrame(animateStep);
+        } else {
+          if (currentSample.valid) {
+            addAuditLog(`${currentSample.id} terverifikasi valid untuk FY2023.`);
+          }
+          setTimeout(() => {
+            packetEl.setAttribute('transform', `translate(${startX}, ${startY})`);
+            indicatorBox.classList.add('hidden');
+            isAnimatingPacket = false;
+          }, 500);
+        }
+      }
+
+      requestAnimationFrame(animateStep);
+    });
+
+    // =========================================================================
+    // 8. LIVE AJE FINANCIAL TELEMETRY RECALCULATOR
+    // =========================================================================
+    const unadjSales = 185000000000; // Rp 185 Miliar
+    const unadjAR = 28500000000;     // Rp 28,5 Miliar
+
+    const chkCutoff = document.getElementById('aje-cutoff');
+    const chkAllowance = document.getElementById('aje-allowance');
+
+    function recalculateTelemetry() {
+      let salesAdj = 0;
+      let arAdj = 0;
+
+      if (chkCutoff.checked) {
+        salesAdj -= 610000000; // -Rp 610 Juta
+        arAdj -= 610000000;    // -Rp 610 Juta
+      }
+      if (chkAllowance.checked) {
+        // Retur penjualan / kredit memo tertunda mengurangi AR & Penjualan bersih
+        arAdj -= 120000000;    // -Rp 120 Juta
+      }
+
+      const adjSales = unadjSales + salesAdj;
+      const adjAR = unadjAR + arAdj;
+      const netAJE = arAdj; // Total koreksi bersih pada saldo piutang
+
+      document.getElementById('val-adj-sales').textContent = formatRupiah(adjSales);
+      document.getElementById('val-adj-ar').textContent = formatRupiah(adjAR);
+      document.getElementById('val-net-aje').textContent = formatRupiah(netAJE);
+
+      addAuditLog(`Telemetri diperbarui: Net AJE = ${formatRupiah(netAJE)}`, netAJE < 0 ? 'warn' : 'info');
+    }
+
+    chkCutoff.addEventListener('change', recalculateTelemetry);
+    chkAllowance.addEventListener('change', recalculateTelemetry);
+
+    // =========================================================================
+    // 9. RESET BUTTON
+    // =========================================================================
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (isExploded) btnExplode.click();
+      document.getElementById('toggle-xray').checked = false;
+      document.querySelectorAll('.mech-part').forEach(p => {
+        p.style.opacity = '1';
+        p.classList.remove('active-part');
+      });
+      chkCutoff.checked = true;
+      chkAllowance.checked = true;
+      recalculateTelemetry();
+      selectComponent('chamber');
+      addAuditLog('Sistem kalibrasi di-reset ke konfigurasi standar.');
+    });
+
+    // Initialize default selection
+    selectComponent('chamber');
+  </script>
+</body>
+</html>
